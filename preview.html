@@ -318,23 +318,32 @@
   async function downloadPDF(event) {
     const element = document.getElementById('areaCetak');
     const btn = event?.currentTarget || document.getElementById('btnDownloadPdf');
+
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const isWebView = /\bwv\b|WebView/i.test(navigator.userAgent);
+
+    // Di Android / WebView APK, hindari blob: URL yang ditolak DownloadManager
+    if (isAndroid || isWebView) {
+      alert('Untuk menyimpan PDF di Android, pilih "Simpan sebagai PDF / Save as PDF" pada menu cetak.');
+      window.print();
+      return;
+    }
+
     const namaPegawai = (document.getElementById('disp_nama')?.innerText || 'Pegawai')
       .replace(/[^a-zA-Z0-9_-]+/g, '_')
       .replace(/^_+|_+$/g, '');
 
     if (typeof html2pdf === 'undefined') {
-      alert('Library PDF belum termuat. Membuka dialog Cetak (Simpan sebagai PDF)...');
       window.print();
       return;
     }
 
-    const isMobile = window.innerWidth < 768;
     const options = {
       margin: [0.3, 0.3, 0.3, 0.3],
       filename: `Surat_Cuti_${namaPegawai || 'Pegawai'}.pdf`,
       image: { type: 'jpeg', quality: 0.92 },
       html2canvas: {
-        scale: isMobile ? 1.25 : 1.5,
+        scale: 1.5,
         useCORS: true,
         allowTaint: true,
         scrollY: 0,
@@ -355,7 +364,6 @@
       await html2pdf().set(options).from(element).save();
     } catch (err) {
       console.error('Error downloadPDF:', err);
-      alert('Gagal membuat PDF otomatis di perangkat ini. Silakan gunakan tombol Cetak lalu pilih "Save as PDF".');
       window.print();
     } finally {
       if (btn) {
