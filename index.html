@@ -71,7 +71,7 @@
             </label>
             <select id="loginUserSelect" required
               class="w-full rounded-2xl border border-indigo-100 bg-[#f7f8fe] px-3.5 py-2.5 text-xs text-slate-700 focus:border-[#5254e8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5254e8]/20 transition">
-              <option value="" disabled selected>-- Belum ada akun terdaftar --</option>
+              <option value="" disabled selected>-- Memuat daftar akun... --</option>
             </select>
 
             <div id="loginPreview" class="hidden mt-2.5 rounded-2xl bg-[#f1f2fb] border border-indigo-100 p-3 text-[11px] space-y-1">
@@ -99,7 +99,7 @@
           </div>
 
           <button type="submit"
-            class="card-press w-full bg-gradient-to-r from-[#666df2] to-[#5254e8] hover:opacity-95 text-white text-xs font-semibold py-3.5 px-4 rounded-2xl shadow-md transition">
+            class="card-press w-full bg-gradient-to-r from-[#666df2] to-[#5254e8] hover:opacity-95 text-white text-xs font-semibold py-3.5 px-4 rounded-2xl shadow-md transition disabled:opacity-60 disabled:cursor-not-allowed">
             Masuk ke Dashboard
           </button>
         </form>
@@ -156,7 +156,7 @@
           </div>
 
           <button type="submit"
-            class="card-press w-full bg-gradient-to-r from-[#666df2] to-[#5254e8] hover:opacity-95 text-white text-xs font-semibold py-3.5 px-4 rounded-2xl shadow-md transition">
+            class="card-press w-full bg-gradient-to-r from-[#666df2] to-[#5254e8] hover:opacity-95 text-white text-xs font-semibold py-3.5 px-4 rounded-2xl shadow-md transition disabled:opacity-60 disabled:cursor-not-allowed">
             Daftar Akun
           </button>
         </form>
@@ -169,8 +169,8 @@
   </div>
 
   <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxENFgH91hR_f8pWPmzkqn1H0bFR_31W0sQzMHD79IOjqyXeKZg4ECSqLivbc1iTIld/exec';
     const SESSION_KEY = 'kpu_karimun_session_v1';
-    const USERS_KEY = 'kpu_karimun_users_v1';
 
     const DAFTAR_PEGAWAI = [
       "ADJIE PRAKARSA, S.T., 199007262025061003, Penata Muda (III/a), dan Penata Kelola Sistem dan Teknologi Informasi",
@@ -199,7 +199,7 @@
     ];
 
     function parsePegawai(raw) {
-      const clean = raw.replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').trim();
+      const clean = String(raw || '').replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').trim();
       const parts = clean.split(', ');
       const jabatanPart = parts.pop() || '';
       const jabatan = jabatanPart.replace(/^(dan\s+)/i, '').replace(/\.$/, '').trim();
@@ -210,18 +210,7 @@
     }
 
     const PEGAWAI_PARSED = DAFTAR_PEGAWAI.map(parsePegawai);
-
-    function getUsers() {
-      try {
-        return JSON.parse(localStorage.getItem(USERS_KEY) || '{}');
-      } catch {
-        return {};
-      }
-    }
-
-    function saveUsers(users) {
-      localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    }
+    let registeredUsers = [];
 
     async function hashPassword(text) {
       const buf = new TextEncoder().encode(text);
@@ -274,7 +263,7 @@
 
     function fillPreview(raw, prefix) {
       const box = document.getElementById(`${prefix}Preview`);
-      const parsed = PEGAWAI_PARSED.find(p => p.raw === raw);
+      const parsed = PEGAWAI_PARSED.find(p => p.raw === raw) || (raw ? parsePegawai(raw) : null);
       if (!parsed) {
         box.classList.add('hidden');
         return;
@@ -287,14 +276,11 @@
     }
 
     function renderSelects(selectedLoginValue = '') {
-      const users = getUsers();
-      const registeredKeys = Object.keys(users);
-
-      loginUserSelect.innerHTML = registeredKeys.length
+      loginUserSelect.innerHTML = registeredUsers.length
         ? '<option value="" disabled selected>-- Pilih Username Terdaftar --</option>'
         : '<option value="" disabled selected>-- Belum ada akun terdaftar (Daftar dulu) --</option>';
 
-      registeredKeys.forEach(raw => {
+      registeredUsers.forEach(raw => {
         const p = parsePegawai(raw);
         const opt = document.createElement('option');
         opt.value = p.raw;
@@ -307,12 +293,29 @@
       PEGAWAI_PARSED.forEach(p => {
         const opt = document.createElement('option');
         opt.value = p.raw;
-        opt.textContent = users[p.raw] ? `${p.nama} (Sudah terdaftar)` : `${p.nama} — ${p.jabatan}`;
+        opt.textContent = registeredUsers.includes(p.raw)
+          ? `${p.nama} (Sudah terdaftar)`
+          : `${p.nama} — ${p.jabatan}`;
         regUserSelect.appendChild(opt);
       });
 
       fillPreview(loginUserSelect.value, 'login');
       fillPreview(regUserSelect.value, 'reg');
+    }
+
+    async function fetchRegisteredUsers(selectedLoginValue = '') {
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=users`);
+        const json = await res.json();
+        if (json.status === 'success' && Array.isArray(json.data)) {
+          registeredUsers = json.data;
+        }
+      } catch (err) {
+        console.error('Gagal memuat daftar user:', err);
+        showAlert('Gagal memuat daftar akun dari Google Sheets. Periksa deployment Apps Script.', false);
+      } finally {
+        renderSelects(selectedLoginValue);
+      }
     }
 
     loginUserSelect.addEventListener('change', () => fillPreview(loginUserSelect.value, 'login'));
@@ -327,6 +330,7 @@
       });
     });
 
+    // Submit Daftar Akun ke Sheet "Users"
     registerForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       alertBox.classList.add('hidden');
@@ -335,70 +339,88 @@
       const pwd = document.getElementById('regPassword').value;
       const confirmPwd = document.getElementById('regPasswordConfirm').value;
 
-      if (!raw) {
-        showAlert('Pilih username pegawai terlebih dahulu.', false);
-        return;
-      }
-      if (pwd.length < 4) {
-        showAlert('Password minimal 4 karakter.', false);
-        return;
-      }
-      if (pwd !== confirmPwd) {
-        showAlert('Konfirmasi password tidak sama.', false);
-        return;
-      }
+      if (!raw) return showAlert('Pilih username pegawai terlebih dahulu.', false);
+      if (pwd.length < 4) return showAlert('Password minimal 4 karakter.', false);
+      if (pwd !== confirmPwd) return showAlert('Konfirmasi password tidak sama.', false);
 
-      const users = getUsers();
-      if (users[raw]) {
-        showAlert('Username ini sudah terdaftar. Silakan pindah ke tab Login.', false);
-        return;
+      const btn = registerForm.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      btn.textContent = 'Mendaftarkan...';
+
+      try {
+        const passwordHash = await hashPassword(pwd);
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'register', pegawai: raw, passwordHash })
+        });
+        const result = await res.json();
+
+        if (result.status === 'success') {
+          registerForm.reset();
+          await fetchRegisteredUsers(raw);
+          switchTab('login');
+          showAlert(result.message, true);
+        } else {
+          showAlert(result.message || 'Gagal mendaftar.', false);
+        }
+      } catch (err) {
+        console.error(err);
+        showAlert('Gagal terhubung ke server Apps Script.', false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Daftar Akun';
       }
-
-      users[raw] = await hashPassword(pwd);
-      saveUsers(users);
-
-      registerForm.reset();
-      renderSelects(raw);
-      switchTab('login');
-      showAlert('Pendaftaran berhasil! Silakan masukkan password untuk login.', true);
     });
 
+    // Submit Login dengan validasi ke Sheet "Users"
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       alertBox.classList.add('hidden');
 
       const raw = loginUserSelect.value;
       const pwd = document.getElementById('loginPassword').value;
-      const users = getUsers();
+      if (!raw) return showAlert('Pilih akun terdaftar terlebih dahulu.', false);
 
-      if (!raw || !users[raw]) {
-        showAlert('Akun belum terdaftar. Silakan daftar terlebih dahulu.', false);
-        return;
+      const btn = loginForm.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+
+      try {
+        const passwordHash = await hashPassword(pwd);
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'login', pegawai: raw, passwordHash })
+        });
+        const result = await res.json();
+
+        if (result.status === 'success') {
+          const parsed = parsePegawai(raw);
+          localStorage.setItem(SESSION_KEY, JSON.stringify({
+            pegawai: parsed.raw,
+            nama: parsed.nama,
+            nip: parsed.nip,
+            gol: parsed.gol,
+            jabatan: parsed.jabatan,
+            loginAt: new Date().toISOString()
+          }));
+
+          showAlert('Login berhasil! Mengalihkan ke dashboard...', true);
+          setTimeout(() => { window.location.href = 'dashboard.html'; }, 350);
+        } else {
+          showAlert(result.message || 'Login gagal.', false);
+        }
+      } catch (err) {
+        console.error(err);
+        showAlert('Gagal terhubung ke server Apps Script.', false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk ke Dashboard';
       }
-
-      const hashed = await hashPassword(pwd);
-      if (users[raw] !== hashed) {
-        showAlert('Password salah untuk akun yang dipilih.', false);
-        return;
-      }
-
-      const parsed = parsePegawai(raw);
-      localStorage.setItem(SESSION_KEY, JSON.stringify({
-        pegawai: parsed.raw,
-        nama: parsed.nama,
-        nip: parsed.nip,
-        gol: parsed.gol,
-        jabatan: parsed.jabatan,
-        loginAt: new Date().toISOString()
-      }));
-
-      showAlert('Login berhasil! Mengalihkan ke dashboard...', true);
-      setTimeout(() => {
-        window.location.href = 'dashboard.html';
-      }, 350);
     });
 
-    renderSelects();
+    fetchRegisteredUsers();
   </script>
 </body>
 </html>
