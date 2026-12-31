@@ -2,130 +2,192 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Input Laporan WFA - KPU Kabupaten Karimun</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Laporan WFA - KPU Kabupaten Karimun</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #e8e9fb;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .soft-shadow {
+      box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.14), 0 4px 10px -2px rgba(99, 102, 241, 0.08);
+    }
+    .card-press:active {
+      transform: scale(0.97);
+    }
   </style>
 </head>
-<body class="bg-stone-100 min-h-screen text-stone-800">
+<body class="min-h-screen flex items-center justify-center sm:py-6 text-slate-800">
 
-  <!-- Header -->
-  <header class="bg-gradient-to-r from-[#5a0b0b] via-[#7a1111] to-[#5a0b0b] text-white shadow-lg border-b-4 border-amber-400">
-    <div class="max-w-3xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-      <div class="w-14 h-14 rounded-full bg-amber-400/20 border-2 border-amber-400 flex items-center justify-center shrink-0">
-        <svg class="w-8 h-8 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-      </div>
-      <div>
-        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Laporan Kinerja WFA</h1>
-        <p class="text-amber-200 text-sm">Komisi Pemilihan Umum (KPU) Kabupaten Karimun</p>
-      </div>
-    </div>
-  </header>
+  <!-- Container Mobile Frame -->
+  <div class="w-full sm:max-w-[412px] min-h-screen sm:min-h-[844px] bg-[#f1f2fb] sm:rounded-[38px] shadow-2xl overflow-hidden flex flex-col relative">
 
-  <!-- Main Form -->
-  <main class="max-w-3xl mx-auto px-4 py-8">
-    <div class="bg-white rounded-2xl shadow-md border border-stone-200 p-6 sm:p-8">
-      <div class="mb-6 pb-4 border-b border-stone-200">
-        <h2 class="text-lg font-semibold text-[#5a0b0b]">Formulir Input Laporan</h2>
-        <p class="text-sm text-stone-500 mt-1">Silakan lengkapi data kehadiran dan uraian tugas Work From Anywhere (WFA) Anda di bawah ini.</p>
+    <!-- Header Melengkung (Gradient Indigo/Violet) -->
+    <header class="relative bg-gradient-to-br from-[#7886f8] via-[#666df2] to-[#5254e8] text-white pt-9 pb-20 px-5 rounded-b-[40px] overflow-hidden">
+      <div class="absolute -top-12 -left-10 w-44 h-44 bg-white/10 rounded-full"></div>
+      <div class="absolute bottom-2 -right-8 w-36 h-36 bg-white/10 rounded-full"></div>
+
+      <div class="relative z-10 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="index.html" aria-label="Kembali ke Dashboard"
+             class="card-press w-10 h-10 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-sm flex items-center justify-center shrink-0 transition">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </a>
+          <div class="min-w-0">
+            <p class="text-[11px] text-indigo-100 font-normal truncate">KPU Kabupaten Karimun</p>
+            <h1 class="text-lg font-bold tracking-tight leading-snug truncate">Laporan Kinerja WFA</h1>
+          </div>
+        </div>
+
+        <div class="w-11 h-11 rounded-2xl bg-white/20 border border-white/50 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
       </div>
+    </header>
+
+    <!-- Floating Summary Strip (3 Kartu Mini) -->
+    <section class="px-5 -mt-12 relative z-20">
+      <div class="bg-white rounded-[24px] p-3 soft-shadow grid grid-cols-3 gap-2.5 text-center">
+        <div class="bg-[#e8ebff] rounded-2xl py-2.5 px-2">
+          <p class="text-[10px] font-medium text-[#5b5fe8]">Status</p>
+          <p class="text-xs font-bold text-[#3f43a8] mt-0.5">Aktif</p>
+        </div>
+        <div class="bg-[#e8ebff] rounded-2xl py-2.5 px-2">
+          <p class="text-[10px] font-medium text-[#5b5fe8]">Durasi</p>
+          <p id="durasiText" class="text-xs font-bold text-[#3f43a8] mt-0.5">-</p>
+        </div>
+        <div class="bg-[#e8ebff] rounded-2xl py-2.5 px-2">
+          <p class="text-[10px] font-medium text-[#5b5fe8]">Terkirim</p>
+          <p id="sentCount" class="text-xs font-bold text-[#3f43a8] mt-0.5">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="px-5 pt-5 pb-8 flex-1 space-y-5">
 
       <!-- Alert Box -->
-      <div id="alertBox" class="hidden mb-6 rounded-xl p-4 text-sm font-medium border"></div>
+      <div id="alertBox" class="hidden rounded-2xl p-3.5 text-xs font-medium border soft-shadow"></div>
 
-      <form id="wfaForm" class="space-y-5">
-        <!-- Nama, NIP, Pangkat, Gol, dan Jabatan -->
-        <div>
-          <label for="pegawai" class="block text-sm font-semibold text-stone-700 mb-1.5">
-            Nama, NIP, Pangkat, Gol, dan Jabatan <span class="text-red-600">*</span>
-          </label>
-          <select id="pegawai" name="pegawai" required
-            class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm focus:border-[#7a1111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1111]/20 transition">
-            <option value="" disabled selected>-- Pilih Identitas Pegawai --</option>
-          </select>
+      <!-- Form Card -->
+      <div class="bg-white rounded-[26px] p-5 soft-shadow border border-indigo-50">
+        <div class="mb-4 pb-3 border-b border-slate-100">
+          <h2 class="text-sm font-bold text-[#5254e8]">Formulir Input WFA</h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">Data tersimpan otomatis ke Google Sheets.</p>
         </div>
 
-        <!-- Tanggal & Jam Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <form id="wfaForm" class="space-y-4">
+          <!-- Pegawai -->
           <div>
-            <label for="tanggal" class="block text-sm font-semibold text-stone-700 mb-1.5">
-              Tanggal WFA <span class="text-red-600">*</span>
+            <label for="pegawai" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Nama, NIP, Pangkat, Gol, & Jabatan <span class="text-rose-600">*</span>
+            </label>
+            <select id="pegawai" name="pegawai" required
+              class="w-full rounded-2xl border border-indigo-100 bg-[#f7f8fe] px-3.5 py-2.5 text-xs text-slate-700 focus:border-[#5254e8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5254e8]/20 transition">
+              <option value="" disabled selected>-- Pilih Identitas Pegawai --</option>
+            </select>
+          </div>
+
+          <!-- Tanggal -->
+          <div>
+            <label for="tanggal" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Tanggal WFA <span class="text-rose-600">*</span>
             </label>
             <input type="date" id="tanggal" name="tanggal" required
-              class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm focus:border-[#7a1111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1111]/20 transition" />
+              class="w-full rounded-2xl border border-indigo-100 bg-[#f7f8fe] px-3.5 py-2.5 text-xs text-slate-700 focus:border-[#5254e8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5254e8]/20 transition" />
           </div>
 
+          <!-- Jam Masuk & Pulang -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="jamMasuk" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Jam Masuk <span class="text-rose-600">*</span>
+              </label>
+              <input type="time" id="jamMasuk" name="jamMasuk" required
+                class="w-full rounded-2xl border border-indigo-100 bg-[#f7f8fe] px-3 py-2.5 text-xs text-slate-700 focus:border-[#5254e8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5254e8]/20 transition" />
+            </div>
+
+            <div>
+              <label for="jamPulang" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Jam Pulang <span class="text-rose-600">*</span>
+              </label>
+              <input type="time" id="jamPulang" name="jamPulang" required
+                class="w-full rounded-2xl border border-indigo-100 bg-[#f7f8fe] px-3 py-2.5 text-xs text-slate-700 focus:border-[#5254e8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5254e8]/20 transition" />
+            </div>
+          </div>
+
+          <!-- Uraian Tugas -->
           <div>
-            <label for="jamMasuk" class="block text-sm font-semibold text-stone-700 mb-1.5">
-              Jam Masuk WFA <span class="text-red-600">*</span>
+            <label for="uraian" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Uraian Tugas WFA <span class="text-rose-600">*</span>
             </label>
-            <input type="time" id="jamMasuk" name="jamMasuk" required
-              class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm focus:border-[#7a1111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1111]/20 transition" />
+            <textarea id="uraian" name="uraian" rows="4" required
+              placeholder="Tuliskan rincian tugas yang dilaksanakan selama WFA..."
+              class="w-full rounded-2xl border border-indigo-100 bg-[#f7f8fe] px-3.5 py-2.5 text-xs text-slate-700 focus:border-[#5254e8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5254e8]/20 transition resize-y"></textarea>
           </div>
 
+          <!-- Output Tugas -->
           <div>
-            <label for="jamPulang" class="block text-sm font-semibold text-stone-700 mb-1.5">
-              Jam Pulang WFA <span class="text-red-600">*</span>
+            <label for="output" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Output Tugas WFA <span class="text-rose-600">*</span>
             </label>
-            <input type="time" id="jamPulang" name="jamPulang" required
-              class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm focus:border-[#7a1111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1111]/20 transition" />
+            <textarea id="output" name="output" rows="3" required
+              placeholder="Contoh: Laporan terlaksana dengan baik, Dokumen RKA tersusun..."
+              class="w-full rounded-2xl border border-indigo-100 bg-[#f7f8fe] px-3.5 py-2.5 text-xs text-slate-700 focus:border-[#5254e8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5254e8]/20 transition resize-y"></textarea>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="pt-1 flex items-center gap-2.5">
+            <button type="submit" id="submitBtn"
+              class="card-press flex-1 bg-gradient-to-r from-[#666df2] to-[#5254e8] hover:opacity-95 text-white text-xs font-semibold py-3.5 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+              <svg id="btnSpinner" class="hidden animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              </svg>
+              <span id="btnText">Kirim Laporan WFA</span>
+            </button>
+
+            <button type="reset" id="resetBtn"
+              class="card-press bg-[#e8ebff] hover:bg-[#dce0ff] text-[#474bb8] text-xs font-semibold py-3.5 px-4 rounded-2xl transition">
+              Reset
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Riwayat Kiriman Lokal (Card List) -->
+      <section>
+        <div class="flex items-center justify-between mb-2.5 px-1">
+          <h3 class="text-xs font-bold text-slate-700">Riwayat Kiriman Perangkat Ini</h3>
+          <button type="button" id="clearHistoryBtn" class="text-[11px] font-medium text-[#5254e8] hover:underline">
+            Bersihkan
+          </button>
+        </div>
+        <div id="historyList" class="space-y-2.5">
+          <div class="bg-white rounded-2xl p-4 text-center text-xs text-slate-400 soft-shadow">
+            Belum ada laporan yang dikirim di perangkat ini.
           </div>
         </div>
+      </section>
 
-        <!-- Uraian Tugas WFA -->
-        <div>
-          <label for="uraian" class="block text-sm font-semibold text-stone-700 mb-1.5">
-            Uraian Tugas WFA <span class="text-red-600">*</span>
-          </label>
-          <textarea id="uraian" name="uraian" rows="4" required
-            placeholder="Tuliskan rincian tugas yang dilaksanakan selama WFA..."
-            class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm focus:border-[#7a1111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1111]/20 transition resize-y"></textarea>
-        </div>
-
-        <!-- Output Tugas WFA -->
-        <div>
-          <label for="output" class="block text-sm font-semibold text-stone-700 mb-1.5">
-            Output Tugas WFA <span class="text-red-600">*</span>
-          </label>
-          <textarea id="output" name="output" rows="3" required
-            placeholder="Contoh: Laporan terlaksana dengan baik, Dokumen RKA tersusun, dll."
-            class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm focus:border-[#7a1111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1111]/20 transition resize-y"></textarea>
-        </div>
-
-        <!-- Submit Button -->
-        <div class="pt-2 flex flex-col sm:flex-row items-center gap-3">
-          <button type="submit" id="submitBtn"
-            class="w-full sm:w-auto flex-1 bg-[#6d0f0f] hover:bg-[#520b0b] text-white font-semibold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
-            <svg id="btnSpinner" class="hidden animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-            </svg>
-            <span id="btnText">Kirim Laporan WFA</span>
-          </button>
-
-          <button type="reset"
-            class="w-full sm:w-auto bg-stone-200 hover:bg-stone-300 text-stone-700 font-medium py-3 px-5 rounded-xl transition">
-            Reset
-          </button>
-        </div>
-      </form>
-    </div>
-
-    <p class="text-center text-xs text-stone-400 mt-6">
-      &copy; 2026 KPU Kabupaten Karimun &bull; Terhubung langsung ke Google Sheets
-    </p>
-  </main>
+      <footer class="pt-1 text-center">
+        <p class="text-[11px] text-slate-400">&copy; 2026 KPU Kabupaten Karimun</p>
+      </footer>
+    </main>
+  </div>
 
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxENFgH91hR_f8pWPmzkqn1H0bFR_31W0sQzMHD79IOjqyXeKZg4ECSqLivbc1iTIld/exec';
+    const STORAGE_KEY = 'wfa_kpu_karimun_history_v1';
 
-    // Daftar pegawai dari file Excel (sudah dibersihkan dari duplikat)
     const DAFTAR_PEGAWAI = [
       "ADJIE PRAKARSA, S.T., 199007262025061003, Penata Muda (III/a), dan Penata Kelola Sistem dan Teknologi Informasi",
       "ARIFIN, S.IP., 197708092009101001, Penata Muda Tingkat I (III/b), dan Penata Kelola Pemilihan Umum Ahli Pertama",
@@ -152,7 +214,6 @@
       "ZULKIFLI, 197512042025211007, V, dan Operator Layanan Operasional"
     ];
 
-    // Isi dropdown pegawai
     const selectPegawai = document.getElementById('pegawai');
     DAFTAR_PEGAWAI.forEach(item => {
       const opt = document.createElement('option');
@@ -161,11 +222,86 @@
       selectPegawai.appendChild(opt);
     });
 
-    // Set tanggal hari ini sebagai default
     const today = new Date().toISOString().split('T')[0];
-    document.getElementById('tanggal').value = today;
+    const tanggalInput = document.getElementById('tanggal');
+    const jamMasukInput = document.getElementById('jamMasuk');
+    const jamPulangInput = document.getElementById('jamPulang');
+    const durasiText = document.getElementById('durasiText');
+    const sentCountEl = document.getElementById('sentCount');
+    const historyList = document.getElementById('historyList');
+    tanggalInput.value = today;
 
-    // Handle Submit Form
+    function updateDuration() {
+      const masuk = jamMasukInput.value;
+      const pulang = jamPulangInput.value;
+      if (!masuk || !pulang) {
+        durasiText.textContent = '-';
+        return;
+      }
+      const [mH, mM] = masuk.split(':').map(Number);
+      const [pH, pM] = pulang.split(':').map(Number);
+      let diff = (pH * 60 + pM) - (mH * 60 + mM);
+      if (diff < 0) diff += 24 * 60;
+      const h = Math.floor(diff / 60);
+      const m = diff % 60;
+      durasiText.textContent = `${h}j ${m}m`;
+    }
+
+    jamMasukInput.addEventListener('change', updateDuration);
+    jamPulangInput.addEventListener('change', updateDuration);
+
+    function loadHistory() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      sentCountEl.textContent = list.length;
+
+      if (!list.length) {
+        historyList.innerHTML = `
+          <div class="bg-white rounded-2xl p-4 text-center text-xs text-slate-400 soft-shadow">
+            Belum ada laporan yang dikirim di perangkat ini.
+          </div>`;
+        return;
+      }
+
+      historyList.innerHTML = list.slice(0, 5).map(item => `
+        <div class="bg-white rounded-2xl p-3.5 soft-shadow border border-indigo-50">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-[#3f43a8] truncate">${item.namaSingkat}</p>
+            <span class="text-[10px] font-semibold bg-[#e8ebff] text-[#5254e8] px-2 py-0.5 rounded-full shrink-0">${item.tanggal}</span>
+          </div>
+          <p class="text-[11px] text-slate-600 mt-1 line-clamp-2">${item.uraian}</p>
+          <p class="text-[10px] text-slate-400 mt-1.5">${item.jamMasuk} - ${item.jamPulang}</p>
+        </div>
+      `).join('');
+    }
+
+    function saveHistory(payload) {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      const namaSingkat = payload.pegawai.split(',')[0].trim();
+      list.unshift({
+        namaSingkat,
+        tanggal: payload.tanggal,
+        jamMasuk: payload.jamMasuk,
+        jamPulang: payload.jamPulang,
+        uraian: payload.uraian
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 20)));
+      loadHistory();
+    }
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      loadHistory();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      setTimeout(() => {
+        tanggalInput.value = today;
+        durasiText.textContent = '-';
+      }, 0);
+    });
+
     const form = document.getElementById('wfaForm');
     const submitBtn = document.getElementById('submitBtn');
     const btnSpinner = document.getElementById('btnSpinner');
@@ -175,10 +311,10 @@
     function showAlert(message, isSuccess = true) {
       alertBox.textContent = message;
       alertBox.className = isSuccess
-        ? 'mb-6 rounded-xl p-4 text-sm font-medium border bg-emerald-50 text-emerald-800 border-emerald-200'
-        : 'mb-6 rounded-xl p-4 text-sm font-medium border bg-red-50 text-red-800 border-red-200';
+        ? 'rounded-2xl p-3.5 text-xs font-medium border soft-shadow bg-emerald-50 text-emerald-800 border-emerald-200'
+        : 'rounded-2xl p-3.5 text-xs font-medium border soft-shadow bg-rose-50 text-rose-800 border-rose-200';
       alertBox.classList.remove('hidden');
-      alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     form.addEventListener('submit', async (e) => {
@@ -191,15 +327,14 @@
 
       const payload = {
         pegawai: document.getElementById('pegawai').value,
-        tanggal: document.getElementById('tanggal').value,
-        jamMasuk: document.getElementById('jamMasuk').value,
-        jamPulang: document.getElementById('jamPulang').value,
+        tanggal: tanggalInput.value,
+        jamMasuk: jamMasukInput.value,
+        jamPulang: jamPulangInput.value,
         uraian: document.getElementById('uraian').value.trim(),
         output: document.getElementById('output').value.trim()
       };
 
       try {
-        // Menggunakan Content-Type text/plain untuk menghindari masalah CORS preflight pada Apps Script
         const response = await fetch(SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -210,20 +345,24 @@
 
         if (result.status === 'success') {
           showAlert('Berhasil! ' + result.message, true);
+          saveHistory(payload);
           form.reset();
-          document.getElementById('tanggal').value = today;
+          tanggalInput.value = today;
+          durasiText.textContent = '-';
         } else {
           showAlert('Gagal: ' + (result.message || 'Terjadi kesalahan saat menyimpan data.'), false);
         }
       } catch (err) {
         console.error(err);
-        showAlert('Gagal terhubung ke server Apps Script. Pastikan deployment sudah diatur ke "Anyone" (Siapa saja).', false);
+        showAlert('Gagal terhubung ke server Apps Script. Pastikan deployment sudah diatur ke "Anyone".', false);
       } finally {
         submitBtn.disabled = false;
         btnSpinner.classList.add('hidden');
         btnText.textContent = 'Kirim Laporan WFA';
       }
     });
+
+    loadHistory();
   </script>
 </body>
 </html>
