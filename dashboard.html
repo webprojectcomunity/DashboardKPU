@@ -58,9 +58,8 @@
           <span class="text-[11px] font-semibold text-[#474bb8] leading-tight">Laporan WFA</span>
         </a>
 
-        <a href="zoomus://us04web.zoom.us/join?confno=72082269954&pwd=KoBszAbIHO4oD8R2YChASMGw2UG4ui.1"
-           data-zoom-web="https://us04web.zoom.us/j/72082269954?pwd=KoBszAbIHO4oD8R2YChASMGw2UG4ui.1"
-           class="zoom-link card-press transition-all bg-[#e8ebff] hover:bg-[#dce0ff] rounded-2xl p-3 flex flex-col items-center justify-center text-center group">
+        <a href="intent://us04web.zoom.us/j/72082269954?pwd=KoBszAbIHO4oD8R2YChASMGw2UG4ui.1#Intent;scheme=https;package=us.zoom.videomeetings;S.browser_fallback_url=https%3A%2F%2Fus04web.zoom.us%2Fj%2F72082269954%3Fpwd%3DKoBszAbIHO4oD8R2YChASMGw2UG4ui.1;end"
+           class="card-press transition-all bg-[#e8ebff] hover:bg-[#dce0ff] rounded-2xl p-3 flex flex-col items-center justify-center text-center group">
           <div class="w-12 h-12 rounded-xl bg-white/80 flex items-center justify-center mb-2 shadow-sm group-hover:scale-105 transition">
             <svg class="w-7 h-7 text-[#5b5fe8]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -127,10 +126,9 @@
             </svg>
           </a>
 
-          <a href="zoomus://us04web.zoom.us/join?confno=72082269954&pwd=KoBszAbIHO4oD8R2YChASMGw2UG4ui.1"
-             data-zoom-web="https://us04web.zoom.us/j/72082269954?pwd=KoBszAbIHO4oD8R2YChASMGw2UG4ui.1"
+          <a href="intent://us04web.zoom.us/j/72082269954?pwd=KoBszAbIHO4oD8R2YChASMGw2UG4ui.1#Intent;scheme=https;package=us.zoom.videomeetings;S.browser_fallback_url=https%3A%2F%2Fus04web.zoom.us%2Fj%2F72082269954%3Fpwd%3DKoBszAbIHO4oD8R2YChASMGw2UG4ui.1;end"
              data-name="sesi zoom meeting rapat online video"
-             class="zoom-link menu-card card-press flex items-center gap-4 bg-white rounded-2xl p-4 soft-shadow border border-indigo-50 hover:border-indigo-200 transition">
+             class="menu-card card-press flex items-center gap-4 bg-white rounded-2xl p-4 soft-shadow border border-indigo-50 hover:border-indigo-200 transition">
             <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-[#5a32ea] flex items-center justify-center shrink-0">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -145,7 +143,7 @@
             </svg>
           </a>
 
-          <a href="https://webprojectcomunity.github.io/cuti-pegawai/"
+          <a href="https://webprojectcomunity.github.io/DashboardKPU/cuti.html"
              target="_blank" rel="noopener noreferrer" data-name="ajukan cuti izin pegawai"
              class="menu-card card-press flex items-center gap-4 bg-white rounded-2xl p-4 soft-shadow border border-indigo-50 hover:border-indigo-200 transition">
             <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-[#5a32ea] flex items-center justify-center shrink-0">
@@ -189,39 +187,6 @@
     document.getElementById('logoutBtn').addEventListener('click', () => {
       localStorage.removeItem(SESSION_KEY);
       window.location.replace('index.html');
-    });
-
-    // Buka aplikasi Zoom di Android via deep link, dengan fallback ke link web jika aplikasi tidak terbuka
-    document.querySelectorAll('.zoom-link').forEach(link => {
-      link.addEventListener('click', (e) => {
-        const webUrl = link.getAttribute('data-zoom-web');
-        const appUrl = link.getAttribute('href');
-        if (!webUrl || !appUrl) return;
-
-        const isAndroid = /Android/i.test(navigator.userAgent);
-        if (!isAndroid) {
-          e.preventDefault();
-          window.open(webUrl, '_blank', 'noopener,noreferrer');
-          return;
-        }
-
-        let fallbackTriggered = false;
-        const timer = setTimeout(() => {
-          if (!fallbackTriggered && !document.hidden) {
-            fallbackTriggered = true;
-            window.open(webUrl, '_blank', 'noopener,noreferrer');
-          }
-        }, 1500);
-
-        const onVisibilityChange = () => {
-          if (document.hidden) {
-            fallbackTriggered = true;
-            clearTimeout(timer);
-            document.removeEventListener('visibilitychange', onVisibilityChange);
-          }
-        };
-        document.addEventListener('visibilitychange', onVisibilityChange);
-      });
     });
 
     const searchInput = document.getElementById('searchInput');
