@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Input Laporan WFA - KPU Kabupaten Karimun</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-stone-100 min-h-screen text-stone-800">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-[#5a0b0b] via-[#7a1111] to-[#5a0b0b] text-white shadow-lg border-b-4 border-amber-400">
+    <div class="max-w-3xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+      <div class="w-14 h-14 rounded-full bg-amber-400/20 border-2 border-amber-400 flex items-center justify-center shrink-0">
+        <svg class="w-8 h-8 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Laporan Kinerja WFA</h1>
+        <p class="text-amber-200 text-sm">Komisi Pemilihan Umum (KPU) Kabupaten Karimun</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Form -->
+  <main class="max-w-3xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-2xl shadow-md border border-stone-200 p-6 sm:p-8">
+      <div class="mb-6 pb-4 border-b border-stone-200">
+        <h2 class="text-lg font-semibold text-[#5a0b0b]">Formulir Input Laporan</h2>
+        <p class="text-sm text-stone-500 mt-1">Silakan lengkapi data kehadiran dan uraian tugas Work From Anywhere (WFA) Anda di bawah ini.</p>
+      </div>
+
+      <!-- Alert Box -->
+      <div id="alertBox" class="hidden mb-6 rounded-xl p-4 text-sm font-medium border"></div>
+
+      <form id="wfaForm" class="space-y-5">
+        <!-- Nama, NIP, Pangkat, Gol, dan Jabatan -->
+        <div>
+          <label for="pegawai" class="block text-sm font-semibold text-stone-700 mb-1.5">
+            Nama, NIP, Pangkat, Gol, dan Jabatan <span class="text-red-600">*</span>
+          </label>
+          <select id="pegawai" name="pegawai" required
+            class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm focus:border-[#7a1111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1111]/20 transition">
+            <option value="" disabled selected>-- Pilih Identitas Pegawai --</option>
+          </select>
+        </div>
+
+        <!-- Tanggal & Jam Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="tanggal" class="block text-sm font-semibold text-stone-700 mb-1.5">
+              Tanggal WFA <span class="text-red-600">*</span>
+            </label>
+            <input type="date" id="tanggal" name="tanggal" required
+              class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm focus:border-[#7a1111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1111]/20 transition" />
+          </div>
+
+          <div>
+            <label for="jamMasuk" class="block text-sm font-semibold text-stone-700 mb-1.5">
+              Jam Masuk WFA <span class="text-red-600">*</span>
+            </label>
+            <input type="time" id="jamMasuk" name="jamMasuk" required
+              class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm focus:border-[#7a1111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1111]/20 transition" />
+          </div>
+
+          <div>
+            <label for="jamPulang" class="block text-sm font-semibold text-stone-700 mb-1.5">
+              Jam Pulang WFA <span class="text-red-600">*</span>
+            </label>
+            <input type="time" id="jamPulang" name="jamPulang" required
+              class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm focus:border-[#7a1111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1111]/20 transition" />
+          </div>
+        </div>
+
+        <!-- Uraian Tugas WFA -->
+        <div>
+          <label for="uraian" class="block text-sm font-semibold text-stone-700 mb-1.5">
+            Uraian Tugas WFA <span class="text-red-600">*</span>
+          </label>
+          <textarea id="uraian" name="uraian" rows="4" required
+            placeholder="Tuliskan rincian tugas yang dilaksanakan selama WFA..."
+            class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm focus:border-[#7a1111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1111]/20 transition resize-y"></textarea>
+        </div>
+
+        <!-- Output Tugas WFA -->
+        <div>
+          <label for="output" class="block text-sm font-semibold text-stone-700 mb-1.5">
+            Output Tugas WFA <span class="text-red-600">*</span>
+          </label>
+          <textarea id="output" name="output" rows="3" required
+            placeholder="Contoh: Laporan terlaksana dengan baik, Dokumen RKA tersusun, dll."
+            class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm focus:border-[#7a1111] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7a1111]/20 transition resize-y"></textarea>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="pt-2 flex flex-col sm:flex-row items-center gap-3">
+          <button type="submit" id="submitBtn"
+            class="w-full sm:w-auto flex-1 bg-[#6d0f0f] hover:bg-[#520b0b] text-white font-semibold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+            <svg id="btnSpinner" class="hidden animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            <span id="btnText">Kirim Laporan WFA</span>
+          </button>
+
+          <button type="reset"
+            class="w-full sm:w-auto bg-stone-200 hover:bg-stone-300 text-stone-700 font-medium py-3 px-5 rounded-xl transition">
+            Reset
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <p class="text-center text-xs text-stone-400 mt-6">
+      &copy; 2026 KPU Kabupaten Karimun &bull; Terhubung langsung ke Google Sheets
+    </p>
+  </main>
+
+  <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxENFgH91hR_f8pWPmzkqn1H0bFR_31W0sQzMHD79IOjqyXeKZg4ECSqLivbc1iTIld/exec';
+
+    // Daftar pegawai dari file Excel (sudah dibersihkan dari duplikat)
+    const DAFTAR_PEGAWAI = [
+      "ADJIE PRAKARSA, S.T., 199007262025061003, Penata Muda (III/a), dan Penata Kelola Sistem dan Teknologi Informasi",
+      "ARIFIN, S.IP., 197708092009101001, Penata Muda Tingkat I (III/b), dan Penata Kelola Pemilihan Umum Ahli Pertama",
+      "ARMIWATI, 198204042010012005, Pengatur Tingkat I (II/d), dan  Pengelola Layanan Perkantoran",
+      "ASMIRUDDIN, 197303222009101001, Pengatur Tingkat I (III/a) dan Penelaah Teknis Kebijakan",
+      "AZJANDRI ALDINO, S.I.P., M.IP., 198901152019031003, Penata Muda Tingkat I (III/b), dan Penata Kelola Pemilihan Umum Ahli Pertama",
+      "CANDRA, S.Hi, 198207292009021005, Pembina (IV/a), dan Sekretaris.",
+      "DARWIN HADI, 198409192025211017, V, dan Operator Layanan Operasional",
+      "DEBI MARSELY, S.PI., 199403222025212046, IX, dan Penata Kelola Pemilihan Umum Ahli Pertama",
+      "HAKADRI, 198208172007011001, Penata Muda (III/a), dan Penelaah Teknis Kebijakan",
+      "ISMAEL, 198002172009101001, Pengatur Tingkat I (III/a), dan Penelaah Teknis Kebijakan",
+      "M.RAZID, 198602012025211017, V, dan Operator Layanan Operasional",
+      "MOKHAMAT KHAIRUL KHANAFI,  199811232025211015,V, dan Pengadministrasi Perkantoran",
+      "NANDA DESTRIA, S.Kom., PPNPN, dan Tenaga Administrasi",
+      "R. DWI AJENG INDRIASWURI, S.IP., 198510312009122001, Penata Tingkat I (III/d), dan Kasubbag Teknis Penyelenggaraan dan Parmas",
+      "RAJA PUTRI LENGGANI DWIDYA INGGALA, S.T.,  199805302025212027, IX, dan Penata Kelola Pemilihan Umum Ahli Pertama",
+      "REGENT, S.H., 200005252025061006, Penata Muda (III/a), dan Penyusun Materi Hukum Dan Perundang-Undangan",
+      "SALMA, 197308012025212004, V, dan Pengadministrasi Perkantoran",
+      "SAMUEL YOSE GEOGARTHA TAMPUBOLON,S.H., 200002122025061004, Penata Muda (III/a), dan Penyusun Materi Hukum Dan Perundang-Undangan",
+      "SUSHERIWANTO, 197603312025211008, V, dan Pengadministrasi Perkantoran",
+      "SYAMSUARDI, S.Kom., 197103102008111001, Pembina (IV/a), dan Plt. Sekretaris.",
+      "VIVI ANASARI. A.Md., 198209052009022007, Penata (III/c), dan Kasubbag Perencanaan, Data dan Informasi",
+      "WENDI NANG PUTRA, S.A.P., PPNPN, dan Tenaga Administrasi",
+      "ZULKIFLI, 197512042025211007, V, dan Operator Layanan Operasional"
+    ];
+
+    // Isi dropdown pegawai
+    const selectPegawai = document.getElementById('pegawai');
+    DAFTAR_PEGAWAI.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item;
+      opt.textContent = item;
+      selectPegawai.appendChild(opt);
+    });
+
+    // Set tanggal hari ini sebagai default
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('tanggal').value = today;
+
+    // Handle Submit Form
+    const form = document.getElementById('wfaForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const btnSpinner = document.getElementById('btnSpinner');
+    const btnText = document.getElementById('btnText');
+    const alertBox = document.getElementById('alertBox');
+
+    function showAlert(message, isSuccess = true) {
+      alertBox.textContent = message;
+      alertBox.className = isSuccess
+        ? 'mb-6 rounded-xl p-4 text-sm font-medium border bg-emerald-50 text-emerald-800 border-emerald-200'
+        : 'mb-6 rounded-xl p-4 text-sm font-medium border bg-red-50 text-red-800 border-red-200';
+      alertBox.classList.remove('hidden');
+      alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.classList.add('hidden');
+
+      submitBtn.disabled = true;
+      btnSpinner.classList.remove('hidden');
+      btnText.textContent = 'Mengirim...';
+
+      const payload = {
+        pegawai: document.getElementById('pegawai').value,
+        tanggal: document.getElementById('tanggal').value,
+        jamMasuk: document.getElementById('jamMasuk').value,
+        jamPulang: document.getElementById('jamPulang').value,
+        uraian: document.getElementById('uraian').value.trim(),
+        output: document.getElementById('output').value.trim()
+      };
+
+      try {
+        // Menggunakan Content-Type text/plain untuk menghindari masalah CORS preflight pada Apps Script
+        const response = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        if (result.status === 'success') {
+          showAlert('Berhasil! ' + result.message, true);
+          form.reset();
+          document.getElementById('tanggal').value = today;
+        } else {
+          showAlert('Gagal: ' + (result.message || 'Terjadi kesalahan saat menyimpan data.'), false);
+        }
+      } catch (err) {
+        console.error(err);
+        showAlert('Gagal terhubung ke server Apps Script. Pastikan deployment sudah diatur ke "Anyone" (Siapa saja).', false);
+      } finally {
+        submitBtn.disabled = false;
+        btnSpinner.classList.add('hidden');
+        btnText.textContent = 'Kirim Laporan WFA';
+      }
+    });
+  </script>
+</body>
+</html>
