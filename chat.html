@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ruang Chat Pegawai - KPU Kabupaten Karimun</title>
+  <title>Chat Pegawai - KPU Kabupaten Karimun</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,7 +17,7 @@
       box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.14), 0 4px 10px -2px rgba(99, 102, 241, 0.08);
     }
     .card-press:active {
-      transform: scale(0.96);
+      transform: scale(0.97);
     }
   </style>
 </head>
@@ -25,54 +25,90 @@
 
   <div class="w-full sm:max-w-[412px] h-screen sm:h-[844px] bg-[#f1f2fb] sm:rounded-[38px] shadow-2xl overflow-hidden flex flex-col relative">
 
-    <!-- Header -->
-    <header class="relative bg-gradient-to-br from-[#7886f8] via-[#666df2] to-[#5254e8] text-white pt-8 pb-6 px-5 rounded-b-[32px] overflow-hidden shrink-0">
-      <div class="absolute -top-12 -left-10 w-40 h-40 bg-white/10 rounded-full"></div>
-      <div class="relative z-10 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <a href="dashboard.html" aria-label="Kembali ke Dashboard"
-             class="card-press w-10 h-10 rounded-2xl bg-white/20 hover:bg-white/30 flex items-center justify-center shrink-0 transition">
+    <!-- ================= VIEW 1: DAFTAR KONTAK ================= -->
+    <section id="contactsView" class="flex-1 flex flex-col overflow-hidden">
+      <header class="relative bg-gradient-to-br from-[#7886f8] via-[#666df2] to-[#5254e8] text-white pt-8 pb-5 px-5 rounded-b-[32px] overflow-hidden shrink-0">
+        <div class="absolute -top-12 -left-10 w-40 h-40 bg-white/10 rounded-full"></div>
+        <div class="relative z-10 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <a href="dashboard.html" aria-label="Kembali ke Dashboard"
+               class="card-press w-10 h-10 rounded-2xl bg-white/20 hover:bg-white/30 flex items-center justify-center shrink-0 transition">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </a>
+            <div class="min-w-0">
+              <h1 class="text-base font-bold leading-snug truncate">Pesan Internal</h1>
+              <p id="mySessionLabel" class="text-[11px] text-indigo-100 truncate">Memuat sesi...</p>
+            </div>
+          </div>
+          <button type="button" id="refreshContactsBtn"
+            class="card-press px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-[11px] font-semibold shrink-0 transition">
+            Segarkan
+          </button>
+        </div>
+
+        <div class="relative z-10 mt-4 flex items-center bg-white rounded-full px-3.5 py-1.5 text-slate-700">
+          <svg class="w-4 h-4 text-slate-400 mr-2 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+          </svg>
+          <input type="text" id="contactSearch" placeholder="Cari kontak pegawai terdaftar..."
+            class="w-full bg-transparent text-xs focus:outline-none" />
+        </div>
+      </header>
+
+      <div id="deniedBanner" class="hidden mx-4 mt-4 bg-white rounded-2xl p-4 border border-rose-200 text-center space-y-2">
+        <p class="text-xs font-bold text-rose-700">Akses Chat Ditolak</p>
+        <p id="deniedText" class="text-[11px] text-slate-600">Akun belum terdaftar di sistem.</p>
+        <a href="index.html" class="inline-block bg-[#5254e8] text-white text-[11px] font-semibold px-3.5 py-2 rounded-xl">
+          Login Ulang
+        </a>
+      </div>
+
+      <div id="contactList" class="flex-1 overflow-y-auto px-4 py-4 space-y-2.5">
+        <div class="text-center text-xs text-slate-400 py-8">Memuat daftar kontak...</div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 2: RUANG CHAT AKTIF ================= -->
+    <section id="threadView" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-gradient-to-br from-[#7886f8] via-[#666df2] to-[#5254e8] text-white pt-7 pb-4 px-4 rounded-b-[28px] flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" id="backToContactsBtn" aria-label="Daftar Kontak"
+            class="card-press w-9 h-9 rounded-2xl bg-white/20 hover:bg-white/30 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
-          </a>
+          </button>
+          <div id="activeAvatar" class="w-10 h-10 rounded-2xl bg-white/25 flex items-center justify-center font-bold text-sm shrink-0">
+            KP
+          </div>
           <div class="min-w-0">
-            <p class="text-[10px] text-indigo-100 uppercase tracking-wider">Internal KPU Karimun</p>
-            <h1 class="text-base font-bold leading-snug truncate">Chat Pegawai Terdaftar</h1>
-            <p id="userBadge" class="text-[10px] text-indigo-100/90 truncate">Memverifikasi akun...</p>
+            <h2 id="activeTitle" class="text-sm font-bold truncate">Grup Internal KPU</h2>
+            <p id="activeSubtitle" class="text-[10px] text-indigo-100 truncate">Pegawai terdaftar</p>
           </div>
         </div>
-        <button type="button" id="refreshBtn"
-          class="card-press px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-[11px] font-semibold shrink-0 transition">
+        <button type="button" id="refreshThreadBtn"
+          class="card-press px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-[11px] font-semibold shrink-0">
           Muat
         </button>
-      </div>
-    </header>
+      </header>
 
-    <!-- Status / Akses Ditolak -->
-    <div id="accessDeniedBox" class="hidden m-5 bg-white rounded-[24px] p-5 soft-shadow border border-rose-200 text-center space-y-3">
-      <p class="text-sm font-bold text-rose-700">Akses Chat Ditolak</p>
-      <p id="accessDeniedMsg" class="text-xs text-slate-600">Hanya pegawai yang sudah terdaftar di sistem yang dapat membuka ruang chat.</p>
-      <a href="index.html" class="inline-block bg-[#5254e8] text-white text-xs font-semibold px-4 py-2.5 rounded-2xl">
-        Kembali ke Login / Daftar
-      </a>
-    </div>
+      <main id="messageList" class="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+        <div class="text-center text-xs text-slate-400 py-8">Memuat pesan...</div>
+      </main>
 
-    <!-- Area Pesan -->
-    <main id="chatContainer" class="flex-1 overflow-y-auto px-4 py-4 space-y-3">
-      <div class="text-center text-xs text-slate-400 py-8">Memuat percakapan...</div>
-    </main>
+      <form id="messageForm" class="bg-white border-t border-indigo-100 px-3.5 py-3 flex items-center gap-2 shrink-0">
+        <input type="text" id="messageInput" required maxlength="1000" autocomplete="off"
+          placeholder="Ketik pesan..."
+          class="flex-1 rounded-2xl border border-indigo-100 bg-[#f7f8fe] px-3.5 py-2.5 text-xs text-slate-700 focus:border-[#5254e8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5254e8]/20" />
+        <button type="submit" id="sendMessageBtn"
+          class="card-press bg-gradient-to-r from-[#666df2] to-[#5254e8] text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shrink-0 disabled:opacity-50">
+          Kirim
+        </button>
+      </form>
+    </section>
 
-    <!-- Input Kirim Pesan -->
-    <form id="chatForm" class="bg-white border-t border-indigo-100 px-4 py-3 flex items-center gap-2 shrink-0">
-      <input type="text" id="chatInput" required maxlength="1000" autocomplete="off"
-        placeholder="Tulis pesan internal..."
-        class="flex-1 rounded-2xl border border-indigo-100 bg-[#f7f8fe] px-3.5 py-2.5 text-xs text-slate-700 focus:border-[#5254e8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5254e8]/20 transition" />
-      <button type="submit" id="sendBtn"
-        class="card-press bg-gradient-to-r from-[#666df2] to-[#5254e8] text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-sm shrink-0 disabled:opacity-50">
-        Kirim
-      </button>
-    </form>
   </div>
 
   <script>
@@ -90,16 +126,32 @@
       window.location.replace('index.html');
     }
 
-    const userBadge = document.getElementById('userBadge');
-    const chatContainer = document.getElementById('chatContainer');
-    const chatForm = document.getElementById('chatForm');
-    const chatInput = document.getElementById('chatInput');
-    const sendBtn = document.getElementById('sendBtn');
-    const accessDeniedBox = document.getElementById('accessDeniedBox');
-    const accessDeniedMsg = document.getElementById('accessDeniedMsg');
+    const myId = String(session?.pegawai || '').trim();
+    const myName = String(session?.nama || myId).trim();
+    const myRole = String(session?.jabatan || 'Pegawai KPU').trim();
 
-    let isAuthorized = false;
+    const contactsView = document.getElementById('contactsView');
+    const threadView = document.getElementById('threadView');
+    const contactList = document.getElementById('contactList');
+    const contactSearch = document.getElementById('contactSearch');
+    const deniedBanner = document.getElementById('deniedBanner');
+    const deniedText = document.getElementById('deniedText');
+
+    const activeAvatar = document.getElementById('activeAvatar');
+    const activeTitle = document.getElementById('activeTitle');
+    const activeSubtitle = document.getElementById('activeSubtitle');
+    const messageList = document.getElementById('messageList');
+    const messageForm = document.getElementById('messageForm');
+    const messageInput = document.getElementById('messageInput');
+    const sendMessageBtn = document.getElementById('sendMessageBtn');
+
+    let contacts = [];
+    let activeTarget = null;
+    let authorized = false;
     let pollTimer = null;
+    let isLoadingThread = false;
+
+    document.getElementById('mySessionLabel').textContent = `${myName} (${myId})`;
 
     function escapeHtml(str = '') {
       return String(str)
@@ -110,44 +162,122 @@
         .replace(/'/g, '&#39;');
     }
 
-    function showDenied(msg) {
-      isAuthorized = false;
-      chatContainer.classList.add('hidden');
-      chatForm.classList.add('hidden');
-      accessDeniedMsg.textContent = msg;
-      accessDeniedBox.classList.remove('hidden');
-      if (pollTimer) clearInterval(pollTimer);
+    function initials(label = '') {
+      const parts = String(label).trim().split(/\s+/).filter(Boolean);
+      const first = parts[0]?.[0] || 'K';
+      const second = parts[1]?.[0] || parts[0]?.[1] || 'P';
+      return (first + second).toUpperCase();
     }
 
-    async function verifyRegisteredUser() {
-      try {
-        const res = await fetch(`${SCRIPT_URL}?action=users`);
-        const json = await res.json();
-        const users = Array.isArray(json.data) ? json.data : [];
-        const found = users.some(u => String(u).trim() === String(session.pegawai).trim());
+    function showDenied(msg) {
+      authorized = false;
+      deniedText.textContent = msg;
+      deniedBanner.classList.remove('hidden');
+      contactList.innerHTML = '';
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
 
-        if (!found) {
-          showDenied('Akun Anda belum terdaftar di sheet Users. Silakan daftar & login ulang.');
-          return false;
+    function renderContacts() {
+      const q = contactSearch.value.trim().toLowerCase();
+      const filtered = contacts.filter(c =>
+        String(c.pegawai || '').toLowerCase().includes(q) ||
+        String(c.nama || '').toLowerCase().includes(q)
+      );
+
+      const groupCard = `
+        <button type="button" data-target="GROUP" data-title="Grup Internal KPU" data-subtitle="Semua pegawai terdaftar" data-group="1"
+          class="contact-item card-press w-full flex items-center gap-3.5 bg-white rounded-2xl p-3.5 soft-shadow border border-indigo-100 text-left hover:border-indigo-300 transition">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#666df2] to-[#5254e8] text-white font-bold text-xs flex items-center justify-center shrink-0">
+            ALL
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold text-slate-800 truncate">Grup Internal KPU</p>
+            <p class="text-[11px] text-indigo-600 truncate">Ruang diskusi bersama pegawai terdaftar</p>
+          </div>
+          <span class="text-[10px] font-semibold text-[#5254e8] bg-indigo-50 px-2 py-1 rounded-lg shrink-0">Grup</span>
+        </button>
+      `;
+
+      const userCards = filtered.map(c => `
+        <button type="button" data-target="${escapeHtml(c.pegawai)}" data-title="${escapeHtml(c.nama || c.pegawai)}" data-subtitle="${escapeHtml(c.pegawai)}" data-group="0"
+          class="contact-item card-press w-full flex items-center gap-3.5 bg-white rounded-2xl p-3.5 soft-shadow border border-indigo-50 text-left hover:border-indigo-200 transition">
+          <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-[#5254e8] font-bold text-xs flex items-center justify-center shrink-0">
+            ${escapeHtml(initials(c.nama || c.pegawai))}
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.nama || c.pegawai)}</p>
+            <p class="text-[11px] text-slate-500 truncate">${escapeHtml(c.pegawai)}</p>
+          </div>
+          <span class="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg shrink-0">Terdaftar</span>
+        </button>
+      `).join('');
+
+      contactList.innerHTML = groupCard + (userCards || `
+        <div class="text-center text-xs text-slate-400 py-6">Kontak pegawai tidak ditemukan.</div>
+      `);
+
+      contactList.querySelectorAll('.contact-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openThread({
+            id: btn.dataset.target,
+            title: btn.dataset.title,
+            subtitle: btn.dataset.subtitle,
+            isGroup: btn.dataset.group === '1'
+          });
+        });
+      });
+    }
+
+    async function loadContacts() {
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=users`, { cache: 'no-store' });
+        const json = await res.json();
+        if (json.status && json.status !== 'success') {
+          showDenied(json.message || 'Gagal memverifikasi daftar pegawai terdaftar.');
+          return;
         }
 
-        isAuthorized = true;
-        userBadge.textContent = `${session.nama || 'Pegawai'} • Terverifikasi`;
-        return true;
+        const rawList = Array.isArray(json.data) ? json.data : [];
+        const normalized = rawList
+          .map(item =>
+            typeof item === 'string'
+              ? { pegawai: String(item).trim(), nama: String(item).trim(), jabatan: 'Pegawai Terdaftar' }
+              : {
+                  pegawai: String(item?.pegawai || '').trim(),
+                  nama: String(item?.nama || item?.pegawai || '').trim(),
+                  jabatan: String(item?.jabatan || 'Pegawai Terdaftar').trim()
+                }
+          )
+          .filter(item => item.pegawai);
+
+        const meFound = normalized.some(u => u.pegawai.toLowerCase() === myId.toLowerCase());
+        if (!meFound) {
+          showDenied('Akun Anda belum terdaftar di sheet Users. Silakan daftar & login ulang.');
+          return;
+        }
+
+        authorized = true;
+        deniedBanner.classList.add('hidden');
+        contacts = normalized.filter(u => u.pegawai.toLowerCase() !== myId.toLowerCase());
+        renderContacts();
       } catch {
-        showDenied('Gagal memverifikasi status akun ke server.');
-        return false;
+        showDenied('Gagal memuat daftar kontak dari server.');
       }
     }
 
     function renderMessages(messages) {
       if (!messages.length) {
-        chatContainer.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Belum ada pesan di ruang chat.</div>`;
+        messageList.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Belum ada pesan. Mulai percakapan sekarang.</div>`;
         return;
       }
 
-      chatContainer.innerHTML = messages.map(m => {
-        const isMe = String(m.pegawai || '').trim() === String(session.pegawai).trim();
+      const isNearBottom = messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight < 90;
+
+      messageList.innerHTML = messages.map(m => {
+        const isMe = String(m.pegawai || '').trim().toLowerCase() === myId.toLowerCase();
         return `
           <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
             <div class="max-w-[82%] rounded-2xl px-3.5 py-2.5 soft-shadow ${
@@ -155,7 +285,7 @@
                 ? 'bg-gradient-to-br from-[#666df2] to-[#5254e8] text-white rounded-br-sm'
                 : 'bg-white text-slate-800 border border-indigo-50 rounded-bl-sm'
             }">
-              ${!isMe ? `<p class="text-[10px] font-bold text-[#5254e8] mb-0.5">${escapeHtml(m.nama || 'Pegawai')}</p>` : ''}
+              ${!isMe && activeTarget?.isGroup ? `<p class="text-[10px] font-bold text-[#5254e8] mb-0.5">${escapeHtml(m.nama || m.pegawai)}</p>` : ''}
               <p class="text-xs leading-relaxed break-words">${escapeHtml(m.pesan)}</p>
               <p class="text-[9px] mt-1 text-right ${isMe ? 'text-indigo-100' : 'text-slate-400'}">${escapeHtml(m.timestamp || '')}</p>
             </div>
@@ -163,72 +293,104 @@
         `;
       }).join('');
 
-      chatContainer.scrollTop = chatContainer.scrollHeight;
+      if (isNearBottom) {
+        messageList.scrollTop = messageList.scrollHeight;
+      }
     }
 
-    async function loadChats() {
-      if (!isAuthorized) return;
+    async function loadThread(forceScroll = false) {
+      if (!authorized || !activeTarget || isLoadingThread) return;
+      isLoadingThread = true;
+      const targetSnapshot = activeTarget;
+
       try {
-        const url = `${SCRIPT_URL}?action=chats&pegawai=${encodeURIComponent(session.pegawai)}`;
-        const res = await fetch(url);
+        const url = `${SCRIPT_URL}?action=chats&pegawai=${encodeURIComponent(myId)}&target=${encodeURIComponent(targetSnapshot.id)}&limit=60`;
+        const res = await fetch(url, { cache: 'no-store' });
         const json = await res.json();
+
+        if (!activeTarget || activeTarget.id !== targetSnapshot.id) return;
 
         if (json.status !== 'success') {
           showDenied(json.message || 'Akses chat ditolak.');
+          backToContacts();
           return;
         }
+
         renderMessages(Array.isArray(json.data) ? json.data : []);
+        if (forceScroll) {
+          messageList.scrollTop = messageList.scrollHeight;
+        }
       } catch (err) {
         console.error(err);
+      } finally {
+        isLoadingThread = false;
       }
     }
 
-    chatForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!isAuthorized) {
-        showDenied('Hanya user terdaftar yang dapat mengirim pesan.');
-        return;
-      }
+    function openThread(target) {
+      activeTarget = target;
+      activeAvatar.textContent = target.isGroup ? 'ALL' : initials(target.title);
+      activeTitle.textContent = target.title;
+      activeSubtitle.textContent = target.subtitle;
+      contactsView.classList.add('hidden');
+      threadView.classList.remove('hidden');
+      messageList.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Memuat pesan...</div>`;
+      loadThread(true);
+    }
 
-      const pesan = chatInput.value.trim();
+    function backToContacts() {
+      activeTarget = null;
+      threadView.classList.add('hidden');
+      contactsView.classList.remove('hidden');
+    }
+
+    messageForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!authorized || !activeTarget) return;
+
+      const pesan = messageInput.value.trim();
       if (!pesan) return;
 
-      sendBtn.disabled = true;
+      sendMessageBtn.disabled = true;
       try {
         const res = await fetch(SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'send_chat',
-            pegawai: session.pegawai,
-            nama: session.nama || '',
-            jabatan: session.jabatan || '',
+            pegawai: myId,
+            target: activeTarget.id,
+            nama: myName,
+            jabatan: myRole,
             pesan
           })
         });
         const json = await res.json();
         if (json.status === 'success') {
-          chatInput.value = '';
-          await loadChats();
+          messageInput.value = '';
+          await loadThread(true);
         } else {
-          showDenied(json.message || 'Gagal mengirim pesan.');
+          alert(json.message || 'Gagal mengirim pesan.');
         }
-      } catch (err) {
-        console.error(err);
-        alert('Gagal mengirim pesan ke server.');
+      } catch {
+        alert('Gagal terhubung ke server.');
       } finally {
-        sendBtn.disabled = false;
-        chatInput.focus();
+        sendMessageBtn.disabled = false;
+        messageInput.focus();
       }
     });
 
-    document.getElementById('refreshBtn').addEventListener('click', loadChats);
+    contactSearch.addEventListener('input', renderContacts);
+    document.getElementById('backToContactsBtn').addEventListener('click', backToContacts);
+    document.getElementById('refreshContactsBtn').addEventListener('click', loadContacts);
+    document.getElementById('refreshThreadBtn').addEventListener('click', () => loadThread(true));
 
     (async () => {
-      const ok = await verifyRegisteredUser();
-      if (ok) {
-        await loadChats();
-        pollTimer = setInterval(loadChats, 10000);
+      await loadContacts();
+      if (authorized && !pollTimer) {
+        pollTimer = setInterval(() => {
+          if (activeTarget) loadThread(false);
+        }, 10000);
       }
     })();
   </script>
