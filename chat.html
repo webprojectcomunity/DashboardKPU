@@ -146,10 +146,13 @@
     const sendMessageBtn = document.getElementById('sendMessageBtn');
 
     let contacts = [];
+    let unreadCounts = {};
     let activeTarget = null;
     let authorized = false;
     let pollTimer = null;
     let isLoadingThread = false;
+    let serverMessages = [];
+    let localPendingByTarget = {}; // { targetId: [{ localId, pegawai, nama, pesan, timestamp, status: 'pending'|'failed' }] }
 
     document.getElementById('mySessionLabel').textContent = `${myName} (${myId})`;
 
@@ -169,6 +172,46 @@
       return (first + second).toUpperCase();
     }
 
+    function formatShortTime(date = new Date()) {
+      const hh = String(date.getHours()).padStart(2, '0');
+      const mm = String(date.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    // Ikon status pengiriman ala WhatsApp (jam / ceklis satu / ceklis dua)
+    function renderStatusIcon(status) {
+      if (status === 'pending' || status === 'failed') {
+        const title = status === 'failed' ? 'Tidak terkirim' : 'Mengirim...';
+        const color = status === 'failed' ? 'text-rose-200' : 'text-indigo-100';
+        return `
+          <span title="${title}" class="inline-flex items-center ${color}">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
+            </svg>
+          </span>
+        `;
+      }
+      if (status === 'read') {
+        return `
+          <span title="Dibaca" class="inline-flex items-center text-sky-300">
+            <svg class="w-4 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 20 14">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M1 7.5l3.5 3.5L11 4.5"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 7.5L11 11l7.5-7.5"></path>
+            </svg>
+          </span>
+        `;
+      }
+      // sent (ceklis satu)
+      return `
+        <span title="Terkirim" class="inline-flex items-center text-indigo-100">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+          </svg>
+        </span>
+      `;
+    }
+
     function showDenied(msg) {
       authorized = false;
       deniedText.textContent = msg;
@@ -180,6 +223,17 @@
       }
     }
 
+    function getUnreadBadgeHtml(key) {
+      const count = Number(unreadCounts[key] || 0);
+      if (count <= 0) return '';
+      const label = count > 99 ? '99+' : String(count);
+      return `
+        <span class="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm shrink-0">
+          ${label}
+        </span>
+      `;
+    }
+
     function renderContacts() {
       const q = contactSearch.value.trim().toLowerCase();
       const filtered = contacts.filter(c =>
@@ -187,6 +241,7 @@
         String(c.nama || '').toLowerCase().includes(q)
       );
 
+      const groupBadge = getUnreadBadgeHtml('GROUP');
       const groupCard = `
         <button type="button" data-target="GROUP" data-title="Grup Internal KPU" data-subtitle="Semua pegawai terdaftar" data-group="1"
           class="contact-item card-press w-full flex items-center gap-3.5 bg-white rounded-2xl p-3.5 soft-shadow border border-indigo-100 text-left hover:border-indigo-300 transition">
@@ -197,23 +252,30 @@
             <p class="text-sm font-semibold text-slate-800 truncate">Grup Internal KPU</p>
             <p class="text-[11px] text-indigo-600 truncate">Ruang diskusi bersama pegawai terdaftar</p>
           </div>
-          <span class="text-[10px] font-semibold text-[#5254e8] bg-indigo-50 px-2 py-1 rounded-lg shrink-0">Grup</span>
+          <div class="flex flex-col items-end gap-1 shrink-0">
+            ${groupBadge || '<span class="text-[10px] font-semibold text-[#5254e8] bg-indigo-50 px-2 py-0.5 rounded-lg">Grup</span>'}
+          </div>
         </button>
       `;
 
-      const userCards = filtered.map(c => `
-        <button type="button" data-target="${escapeHtml(c.pegawai)}" data-title="${escapeHtml(c.nama || c.pegawai)}" data-subtitle="${escapeHtml(c.pegawai)}" data-group="0"
-          class="contact-item card-press w-full flex items-center gap-3.5 bg-white rounded-2xl p-3.5 soft-shadow border border-indigo-50 text-left hover:border-indigo-200 transition">
-          <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-[#5254e8] font-bold text-xs flex items-center justify-center shrink-0">
-            ${escapeHtml(initials(c.nama || c.pegawai))}
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.nama || c.pegawai)}</p>
-            <p class="text-[11px] text-slate-500 truncate">${escapeHtml(c.pegawai)}</p>
-          </div>
-          <span class="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg shrink-0">Terdaftar</span>
-        </button>
-      `).join('');
+      const userCards = filtered.map(c => {
+        const badge = getUnreadBadgeHtml(c.pegawai);
+        return `
+          <button type="button" data-target="${escapeHtml(c.pegawai)}" data-title="${escapeHtml(c.nama || c.pegawai)}" data-subtitle="${escapeHtml(c.pegawai)}" data-group="0"
+            class="contact-item card-press w-full flex items-center gap-3.5 bg-white rounded-2xl p-3.5 soft-shadow border border-indigo-50 text-left hover:border-indigo-200 transition">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-[#5254e8] font-bold text-xs flex items-center justify-center shrink-0">
+              ${escapeHtml(initials(c.nama || c.pegawai))}
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.nama || c.pegawai)}</p>
+              <p class="text-[11px] text-slate-500 truncate">${escapeHtml(c.pegawai)}</p>
+            </div>
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              ${badge || '<span class="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg">Terdaftar</span>'}
+            </div>
+          </button>
+        `;
+      }).join('');
 
       contactList.innerHTML = groupCard + (userCards || `
         <div class="text-center text-xs text-slate-400 py-6">Kontak pegawai tidak ditemukan.</div>
@@ -229,6 +291,39 @@
           });
         });
       });
+    }
+
+    async function loadUnreadCounts() {
+      if (!authorized) return;
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=unread_counts&pegawai=${encodeURIComponent(myId)}`, { cache: 'no-store' });
+        const json = await res.json();
+        if (json.status === 'success' && json.counts && typeof json.counts === 'object') {
+          unreadCounts = json.counts;
+          if (!activeTarget) {
+            renderContacts();
+          }
+        }
+      } catch (err) {
+        console.error('Gagal memuat unread:', err);
+      }
+    }
+
+    async function markAsRead(targetId) {
+      if (!authorized || !targetId) return;
+      delete unreadCounts[targetId];
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'mark_read',
+            pegawai: myId,
+            target: targetId,
+            readMs: Date.now()
+          })
+        });
+      } catch (_) {}
     }
 
     async function loadContacts() {
@@ -262,22 +357,32 @@
         authorized = true;
         deniedBanner.classList.add('hidden');
         contacts = normalized.filter(u => u.pegawai.toLowerCase() !== myId.toLowerCase());
+        await loadUnreadCounts();
         renderContacts();
       } catch {
         showDenied('Gagal memuat daftar kontak dari server.');
       }
     }
 
-    function renderMessages(messages) {
-      if (!messages.length) {
+    function renderMessages(forceScroll = false) {
+      const targetId = activeTarget?.id;
+      const pendings = (targetId && localPendingByTarget[targetId]) ? localPendingByTarget[targetId] : [];
+      const combined = [...serverMessages, ...pendings];
+
+      if (!combined.length) {
         messageList.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Belum ada pesan. Mulai percakapan sekarang.</div>`;
         return;
       }
 
       const isNearBottom = messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight < 90;
 
-      messageList.innerHTML = messages.map(m => {
+      messageList.innerHTML = combined.map(m => {
         const isMe = String(m.pegawai || '').trim().toLowerCase() === myId.toLowerCase();
+        const statusIcon = isMe ? renderStatusIcon(m.status || 'sent') : '';
+        const failedHint = isMe && m.status === 'failed'
+          ? '<span class="text-[9px] text-rose-200 ml-1">Gagal</span>'
+          : '';
+
         return `
           <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
             <div class="max-w-[82%] rounded-2xl px-3.5 py-2.5 soft-shadow ${
@@ -287,13 +392,16 @@
             }">
               ${!isMe && activeTarget?.isGroup ? `<p class="text-[10px] font-bold text-[#5254e8] mb-0.5">${escapeHtml(m.nama || m.pegawai)}</p>` : ''}
               <p class="text-xs leading-relaxed break-words">${escapeHtml(m.pesan)}</p>
-              <p class="text-[9px] mt-1 text-right ${isMe ? 'text-indigo-100' : 'text-slate-400'}">${escapeHtml(m.timestamp || '')}</p>
+              <div class="mt-1 flex items-center ${isMe ? 'justify-start gap-1.5' : 'justify-end'}">
+                ${isMe ? `${statusIcon}${failedHint}` : ''}
+                <p class="text-[9px] ${isMe ? 'text-indigo-100' : 'text-slate-400'}">${escapeHtml(m.timestamp || '')}</p>
+              </div>
             </div>
           </div>
         `;
       }).join('');
 
-      if (isNearBottom) {
+      if (forceScroll || isNearBottom) {
         messageList.scrollTop = messageList.scrollHeight;
       }
     }
@@ -316,10 +424,9 @@
           return;
         }
 
-        renderMessages(Array.isArray(json.data) ? json.data : []);
-        if (forceScroll) {
-          messageList.scrollTop = messageList.scrollHeight;
-        }
+        serverMessages = Array.isArray(json.data) ? json.data : [];
+        renderMessages(forceScroll);
+        markAsRead(targetSnapshot.id);
       } catch (err) {
         console.error(err);
       } finally {
@@ -329,12 +436,14 @@
 
     function openThread(target) {
       activeTarget = target;
+      serverMessages = [];
       activeAvatar.textContent = target.isGroup ? 'ALL' : initials(target.title);
       activeTitle.textContent = target.title;
       activeSubtitle.textContent = target.subtitle;
       contactsView.classList.add('hidden');
       threadView.classList.remove('hidden');
       messageList.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Memuat pesan...</div>`;
+      delete unreadCounts[target.id];
       loadThread(true);
     }
 
@@ -342,6 +451,8 @@
       activeTarget = null;
       threadView.classList.add('hidden');
       contactsView.classList.remove('hidden');
+      loadUnreadCounts();
+      renderContacts();
     }
 
     messageForm.addEventListener('submit', async (e) => {
@@ -351,6 +462,23 @@
       const pesan = messageInput.value.trim();
       if (!pesan) return;
 
+      const targetId = activeTarget.id;
+      const localId = `tmp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const pendingMsg = {
+        localId,
+        pegawai: myId,
+        nama: myName,
+        jabatan: myRole,
+        pesan,
+        timestamp: formatShortTime(new Date()),
+        status: 'pending'
+      };
+
+      if (!localPendingByTarget[targetId]) localPendingByTarget[targetId] = [];
+      localPendingByTarget[targetId].push(pendingMsg);
+      messageInput.value = '';
+      renderMessages(true);
+
       sendMessageBtn.disabled = true;
       try {
         const res = await fetch(SCRIPT_URL, {
@@ -359,21 +487,24 @@
           body: JSON.stringify({
             action: 'send_chat',
             pegawai: myId,
-            target: activeTarget.id,
+            target: targetId,
             nama: myName,
             jabatan: myRole,
             pesan
           })
         });
         const json = await res.json();
+
         if (json.status === 'success') {
-          messageInput.value = '';
+          localPendingByTarget[targetId] = (localPendingByTarget[targetId] || []).filter(m => m.localId !== localId);
           await loadThread(true);
         } else {
-          alert(json.message || 'Gagal mengirim pesan.');
+          pendingMsg.status = 'failed';
+          renderMessages(true);
         }
       } catch {
-        alert('Gagal terhubung ke server.');
+        pendingMsg.status = 'failed';
+        renderMessages(true);
       } finally {
         sendMessageBtn.disabled = false;
         messageInput.focus();
@@ -389,8 +520,12 @@
       await loadContacts();
       if (authorized && !pollTimer) {
         pollTimer = setInterval(() => {
-          if (activeTarget) loadThread(false);
-        }, 10000);
+          if (activeTarget) {
+            loadThread(false);
+          } else {
+            loadUnreadCounts();
+          }
+        }, 8000);
       }
     })();
   </script>
