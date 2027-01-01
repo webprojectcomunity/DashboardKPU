@@ -163,7 +163,7 @@
       </div>
 
       <footer class="pt-5 text-center">
-        <p class="text-[11px] text-slate-400">&copy; 2026 KPU Kabupaten Karimun</p>
+        <p class="text-[11px] text-slate-400">&copy; 2027 KPU Kabupaten Karimun</p>
       </footer>
     </main>
   </div>
@@ -211,6 +211,14 @@
 
     const PEGAWAI_PARSED = DAFTAR_PEGAWAI.map(parsePegawai);
     let registeredUsers = [];
+
+    function extractUserRaw(item) {
+      if (typeof item === 'string') return item.trim();
+      if (item && typeof item === 'object') {
+        return String(item.pegawai || item.username || item.nama || '').trim();
+      }
+      return '';
+    }
 
     async function hashPassword(text) {
       const buf = new TextEncoder().encode(text);
@@ -289,11 +297,12 @@
         loginUserSelect.appendChild(opt);
       });
 
+      const registeredSet = new Set(registeredUsers.map(u => parsePegawai(u).raw.toLowerCase()));
       regUserSelect.innerHTML = '<option value="" disabled selected>-- Pilih Identitas Pegawai --</option>';
       PEGAWAI_PARSED.forEach(p => {
         const opt = document.createElement('option');
         opt.value = p.raw;
-        opt.textContent = registeredUsers.includes(p.raw)
+        opt.textContent = registeredSet.has(p.raw.toLowerCase())
           ? `${p.nama} (Sudah terdaftar)`
           : `${p.nama} — ${p.jabatan}`;
         regUserSelect.appendChild(opt);
@@ -305,10 +314,19 @@
 
     async function fetchRegisteredUsers(selectedLoginValue = '') {
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=users`);
+        const res = await fetch(`${SCRIPT_URL}?action=users&format=plain`, { cache: 'no-store' });
         const json = await res.json();
         if (json.status === 'success' && Array.isArray(json.data)) {
-          registeredUsers = json.data;
+          const seen = new Set();
+          registeredUsers = json.data
+            .map(extractUserRaw)
+            .filter(u => {
+              if (!u) return false;
+              const key = u.toLowerCase();
+              if (seen.has(key)) return false;
+              seen.add(key);
+              return true;
+            });
         }
       } catch (err) {
         console.error('Gagal memuat daftar user:', err);
@@ -396,7 +414,7 @@
         const result = await res.json();
 
         if (result.status === 'success') {
-          const parsed = parsePegawai(raw);
+          const parsed = parsePegawai(result.pegawai || raw);
           localStorage.setItem(SESSION_KEY, JSON.stringify({
             pegawai: parsed.raw,
             nama: parsed.nama,
@@ -407,7 +425,7 @@
           }));
 
           showAlert('Login berhasil! Mengalihkan ke dashboard...', true);
-          setTimeout(() => { window.location.href = 'dashboard.html'; }, 350);
+          setTimeout(() => { window.location.replace('dashboard.html'); }, 350);
         } else {
           showAlert(result.message || 'Login gagal.', false);
         }
@@ -419,6 +437,13 @@
         btn.textContent = 'Masuk ke Dashboard';
       }
     });
+
+    try {
+      const existing = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      if (existing && existing.pegawai) {
+        window.location.replace('dashboard.html');
+      }
+    } catch (_) {}
 
     fetchRegisteredUsers();
   </script>
