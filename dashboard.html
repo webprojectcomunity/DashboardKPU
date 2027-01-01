@@ -134,7 +134,13 @@
               </svg>
             </div>
             <div class="flex-1 min-w-0">
-              <h4 class="text-sm font-semibold text-slate-800">Chat Pegawai</h4>
+              <div class="flex items-center gap-2">
+                <h4 class="text-sm font-semibold text-slate-800 truncate">Chat Pegawai</h4>
+                <span id="chatUnreadBadge"
+                  class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold inline-flex items-center justify-center shadow-sm shrink-0">
+                  0
+                </span>
+              </div>
               <p class="text-xs text-slate-500 truncate">Diskusi internal khusus akun terdaftar</p>
             </div>
             <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -179,13 +185,16 @@
       </div>
 
       <footer class="pt-4 text-center">
-        <p class="text-[11px] text-slate-400">&copy; 2026 KPU Kabupaten Karimun</p>
+        <p class="text-[11px] text-slate-400">&copy; 2027 KPU Kabupaten Karimun</p>
       </footer>
     </main>
   </div>
 
   <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxENFgH91hR_f8pWPmzkqn1H0bFR_31W0sQzMHD79IOjqyXeKZg4ECSqLivbc1iTIld/exec';
     const SESSION_KEY = 'kpu_karimun_session_v1';
+    const chatUnreadBadge = document.getElementById('chatUnreadBadge');
+
     let session = null;
     try {
       session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
@@ -213,6 +222,38 @@
         const text = `${card.getAttribute('data-name') || ''} ${card.textContent || ''}`.toLowerCase();
         card.style.display = text.includes(keyword) ? 'flex' : 'none';
       });
+    });
+
+    function updateChatBadge(total) {
+      const count = Number(total || 0);
+      if (count <= 0) {
+        chatUnreadBadge.classList.add('hidden');
+        chatUnreadBadge.textContent = '0';
+        return;
+      }
+      chatUnreadBadge.textContent = count > 99 ? '99+' : String(count);
+      chatUnreadBadge.classList.remove('hidden');
+    }
+
+    async function loadChatUnreadBadge() {
+      if (!session || !session.pegawai) return;
+      try {
+        const url = `${SCRIPT_URL}?action=unread_counts&pegawai=${encodeURIComponent(session.pegawai)}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        const json = await res.json();
+        if (json.status === 'success' && json.counts && typeof json.counts === 'object') {
+          const total = Object.values(json.counts).reduce((sum, n) => sum + (Number(n) || 0), 0);
+          updateChatBadge(total);
+        }
+      } catch (err) {
+        console.error('Gagal memuat badge chat:', err);
+      }
+    }
+
+    loadChatUnreadBadge();
+    setInterval(loadChatUnreadBadge, 10000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) loadChatUnreadBadge();
     });
   </script>
 </body>
