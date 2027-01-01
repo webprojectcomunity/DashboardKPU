@@ -126,6 +126,22 @@
             </svg>
           </a>
 
+          <a href="chat.html" data-name="chat pesan diskusi internal pegawai terdaftar"
+             class="menu-card card-press flex items-center gap-4 bg-white rounded-2xl p-4 soft-shadow border border-indigo-50 hover:border-indigo-200 transition">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-[#5a32ea] flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+              </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <h4 class="text-sm font-semibold text-slate-800">Chat Pegawai</h4>
+              <p class="text-xs text-slate-500 truncate">Diskusi internal khusus akun terdaftar</p>
+            </div>
+            <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </a>
+
           <a href="intent://us04web.zoom.us/j/72082269954?pwd=KoBszAbIHO4oD8R2YChASMGw2UG4ui.1#Intent;scheme=https;package=us.zoom.videomeetings;S.browser_fallback_url=https%3A%2F%2Fus04web.zoom.us%2Fj%2F72082269954%3Fpwd%3DKoBszAbIHO4oD8R2YChASMGw2UG4ui.1;end"
              data-name="sesi zoom meeting rapat online video"
              class="menu-card card-press flex items-center gap-4 bg-white rounded-2xl p-4 soft-shadow border border-indigo-50 hover:border-indigo-200 transition">
@@ -194,8 +210,8 @@
     searchInput.addEventListener('input', () => {
       const keyword = searchInput.value.toLowerCase().trim();
       menuCards.forEach(card => {
-        const name = card.getAttribute('data-name') || '';
-        card.style.display = name.includes(keyword) ? 'flex' : 'none';
+        const text = `${card.getAttribute('data-name') || ''} ${card.textContent || ''}`.toLowerCase();
+        card.style.display = text.includes(keyword) ? 'flex' : 'none';
       });
     });
   </script>
