@@ -109,6 +109,23 @@
       </form>
     </section>
 
+    <!-- ================= MODAL INFO PESAN ================= -->
+    <div id="infoModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-5">
+      <div class="w-full max-w-[340px] bg-white rounded-3xl p-5 soft-shadow space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-800">Info Pesan</h3>
+          <button type="button" id="closeInfoModalBtn" class="text-xs font-semibold text-slate-400 hover:text-slate-700">Tutup</button>
+        </div>
+        <p id="infoMsgPreview" class="text-xs bg-[#f1f2fb] rounded-2xl p-3 text-slate-700 break-words"></p>
+        <div class="text-[11px] space-y-1.5 text-slate-600">
+          <div class="flex justify-between"><span>Status</span><span id="infoStatus" class="font-semibold text-slate-800"></span></div>
+          <div class="flex justify-between"><span>Dikirim</span><span id="infoSent" class="font-mono text-[10px]"></span></div>
+          <div class="flex justify-between"><span>Tersampaikan</span><span id="infoDelivered" class="font-mono text-[10px]"></span></div>
+          <div class="flex justify-between"><span>Dibaca</span><span id="infoRead" class="font-mono text-[10px]"></span></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <script>
@@ -127,6 +144,7 @@
     }
 
     const myId = String(session?.pegawai || '').trim();
+    const myKey = myId.toLowerCase();
     const myName = String(session?.nama || myId).trim();
     const myRole = String(session?.jabatan || 'Pegawai KPU').trim();
 
@@ -145,14 +163,17 @@
     const messageInput = document.getElementById('messageInput');
     const sendMessageBtn = document.getElementById('sendMessageBtn');
 
+    const infoModal = document.getElementById('infoModal');
+    const closeInfoModalBtn = document.getElementById('closeInfoModalBtn');
+
     let contacts = [];
-    let unreadCounts = {};
+    let unreadCounts = {}; // keyed by lowercase contact ('group' or pegawai.toLowerCase())
     let activeTarget = null;
     let authorized = false;
     let pollTimer = null;
     let isLoadingThread = false;
     let serverMessages = [];
-    let localPendingByTarget = {}; // { targetId: [{ localId, pegawai, nama, pesan, timestamp, status: 'pending'|'failed' }] }
+    let localPendingByTarget = {};
 
     document.getElementById('mySessionLabel').textContent = `${myName} (${myId})`;
 
@@ -178,13 +199,18 @@
       return `${hh}:${mm}`;
     }
 
-    // Ikon status pengiriman ala WhatsApp (jam / ceklis satu / ceklis dua)
+    function formatMs(ms) {
+      if (!ms || Number(ms) <= 0) return '-';
+      const d = new Date(Number(ms));
+      return d.toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    // Ikon status ala WhatsApp: Jam / Ceklis 1 Abu / Ceklis 2 Abu / Ceklis 2 Biru
     function renderStatusIcon(status) {
       if (status === 'pending' || status === 'failed') {
-        const title = status === 'failed' ? 'Tidak terkirim' : 'Mengirim...';
-        const color = status === 'failed' ? 'text-rose-200' : 'text-indigo-100';
+        const title = status === 'failed' ? 'Gagal terkirim (klik untuk info)' : 'Mengirim...';
         return `
-          <span title="${title}" class="inline-flex items-center ${color}">
+          <span title="${title}" class="inline-flex items-center text-indigo-100">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="9"></circle>
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
@@ -202,9 +228,19 @@
           </span>
         `;
       }
-      // sent (ceklis satu)
+      if (status === 'delivered') {
+        return `
+          <span title="Tersampaikan" class="inline-flex items-center text-slate-200/90">
+            <svg class="w-4 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 20 14">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M1 7.5l3.5 3.5L11 4.5"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 7.5L11 11l7.5-7.5"></path>
+            </svg>
+          </span>
+        `;
+      }
+      // sent (ceklis 1 abu-abu)
       return `
-        <span title="Terkirim" class="inline-flex items-center text-indigo-100">
+        <span title="Terkirim ke server" class="inline-flex items-center text-slate-200/80">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
           </svg>
@@ -224,11 +260,11 @@
     }
 
     function getUnreadBadgeHtml(key) {
-      const count = Number(unreadCounts[key] || 0);
+      const count = Number(unreadCounts[String(key || '').toLowerCase()] || 0);
       if (count <= 0) return '';
       const label = count > 99 ? '99+' : String(count);
       return `
-        <span class="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm shrink-0">
+        <span class="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold inline-flex items-center justify-center shadow-sm shrink-0">
           ${label}
         </span>
       `;
@@ -241,7 +277,7 @@
         String(c.nama || '').toLowerCase().includes(q)
       );
 
-      const groupBadge = getUnreadBadgeHtml('GROUP');
+      const groupBadge = getUnreadBadgeHtml('group');
       const groupCard = `
         <button type="button" data-target="GROUP" data-title="Grup Internal KPU" data-subtitle="Semua pegawai terdaftar" data-group="1"
           class="contact-item card-press w-full flex items-center gap-3.5 bg-white rounded-2xl p-3.5 soft-shadow border border-indigo-100 text-left hover:border-indigo-300 transition">
@@ -252,8 +288,9 @@
             <p class="text-sm font-semibold text-slate-800 truncate">Grup Internal KPU</p>
             <p class="text-[11px] text-indigo-600 truncate">Ruang diskusi bersama pegawai terdaftar</p>
           </div>
-          <div class="flex flex-col items-end gap-1 shrink-0">
-            ${groupBadge || '<span class="text-[10px] font-semibold text-[#5254e8] bg-indigo-50 px-2 py-0.5 rounded-lg">Grup</span>'}
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${groupBadge}
+            <span class="text-[10px] font-semibold text-[#5254e8] bg-indigo-50 px-2 py-0.5 rounded-lg">Grup</span>
           </div>
         </button>
       `;
@@ -270,8 +307,9 @@
               <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.nama || c.pegawai)}</p>
               <p class="text-[11px] text-slate-500 truncate">${escapeHtml(c.pegawai)}</p>
             </div>
-            <div class="flex flex-col items-end gap-1 shrink-0">
-              ${badge || '<span class="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg">Terdaftar</span>'}
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${badge}
+              <span class="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg">Terdaftar</span>
             </div>
           </button>
         `;
@@ -293,13 +331,33 @@
       });
     }
 
+    async function pingDelivered(targets = ['GROUP']) {
+      if (!authorized) return;
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'mark_delivered',
+            pegawai: myId,
+            targets,
+            tsMs: Date.now()
+          })
+        });
+      } catch (_) {}
+    }
+
     async function loadUnreadCounts() {
       if (!authorized) return;
       try {
         const res = await fetch(`${SCRIPT_URL}?action=unread_counts&pegawai=${encodeURIComponent(myId)}`, { cache: 'no-store' });
         const json = await res.json();
         if (json.status === 'success' && json.counts && typeof json.counts === 'object') {
-          unreadCounts = json.counts;
+          const normalized = {};
+          Object.entries(json.counts).forEach(([k, v]) => {
+            normalized[String(k || '').toLowerCase()] = Number(v || 0);
+          });
+          unreadCounts = normalized;
           if (!activeTarget) {
             renderContacts();
           }
@@ -311,7 +369,7 @@
 
     async function markAsRead(targetId) {
       if (!authorized || !targetId) return;
-      delete unreadCounts[targetId];
+      delete unreadCounts[String(targetId).toLowerCase()];
       try {
         await fetch(SCRIPT_URL, {
           method: 'POST',
@@ -348,7 +406,7 @@
           )
           .filter(item => item.pegawai);
 
-        const meFound = normalized.some(u => u.pegawai.toLowerCase() === myId.toLowerCase());
+        const meFound = normalized.some(u => u.pegawai.toLowerCase() === myKey);
         if (!meFound) {
           showDenied('Akun Anda belum terdaftar di sheet Users. Silakan daftar & login ulang.');
           return;
@@ -356,12 +414,31 @@
 
         authorized = true;
         deniedBanner.classList.add('hidden');
-        contacts = normalized.filter(u => u.pegawai.toLowerCase() !== myId.toLowerCase());
+        contacts = normalized.filter(u => u.pegawai.toLowerCase() !== myKey);
+
+        const deliveryTargets = ['GROUP', ...contacts.map(c => c.pegawai)];
+        await pingDelivered(deliveryTargets);
         await loadUnreadCounts();
         renderContacts();
       } catch {
         showDenied('Gagal memuat daftar kontak dari server.');
       }
+    }
+
+    function openMessageInfo(msg) {
+      const statusLabels = {
+        pending: 'Menunggu jaringan (Jam)',
+        failed: 'Gagal terkirim (Jam)',
+        sent: 'Terkirim ke server (Ceklis 1)',
+        delivered: 'Tersampaikan (Ceklis 2 Abu-abu)',
+        read: 'Dibaca (Ceklis 2 Biru)'
+      };
+      document.getElementById('infoMsgPreview').textContent = msg.pesan || '';
+      document.getElementById('infoStatus').textContent = statusLabels[msg.status] || msg.status || '-';
+      document.getElementById('infoSent').textContent = msg.tsMs ? formatMs(msg.tsMs) : (msg.timestamp || '-');
+      document.getElementById('infoDelivered').textContent = formatMs(msg.deliveredAtMs);
+      document.getElementById('infoRead').textContent = formatMs(msg.readAtMs);
+      infoModal.classList.remove('hidden');
     }
 
     function renderMessages(forceScroll = false) {
@@ -376,8 +453,8 @@
 
       const isNearBottom = messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight < 90;
 
-      messageList.innerHTML = combined.map(m => {
-        const isMe = String(m.pegawai || '').trim().toLowerCase() === myId.toLowerCase();
+      messageList.innerHTML = combined.map((m, idx) => {
+        const isMe = String(m.pegawai || '').trim().toLowerCase() === myKey;
         const statusIcon = isMe ? renderStatusIcon(m.status || 'sent') : '';
         const failedHint = isMe && m.status === 'failed'
           ? '<span class="text-[9px] text-rose-200 ml-1">Gagal</span>'
@@ -385,7 +462,7 @@
 
         return `
           <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
-            <div class="max-w-[82%] rounded-2xl px-3.5 py-2.5 soft-shadow ${
+            <div data-msg-idx="${idx}" class="msg-bubble max-w-[82%] rounded-2xl px-3.5 py-2.5 soft-shadow ${isMe ? 'cursor-pointer' : ''} ${
               isMe
                 ? 'bg-gradient-to-br from-[#666df2] to-[#5254e8] text-white rounded-br-sm'
                 : 'bg-white text-slate-800 border border-indigo-50 rounded-bl-sm'
@@ -401,6 +478,16 @@
         `;
       }).join('');
 
+      messageList.querySelectorAll('.msg-bubble').forEach(el => {
+        const idx = Number(el.dataset.msgIdx);
+        const msg = combined[idx];
+        if (!msg) return;
+        const isMe = String(msg.pegawai || '').trim().toLowerCase() === myKey;
+        if (isMe) {
+          el.addEventListener('click', () => openMessageInfo(msg));
+        }
+      });
+
       if (forceScroll || isNearBottom) {
         messageList.scrollTop = messageList.scrollHeight;
       }
@@ -412,6 +499,7 @@
       const targetSnapshot = activeTarget;
 
       try {
+        await pingDelivered([targetSnapshot.id]);
         const url = `${SCRIPT_URL}?action=chats&pegawai=${encodeURIComponent(myId)}&target=${encodeURIComponent(targetSnapshot.id)}&limit=60`;
         const res = await fetch(url, { cache: 'no-store' });
         const json = await res.json();
@@ -426,7 +514,7 @@
 
         serverMessages = Array.isArray(json.data) ? json.data : [];
         renderMessages(forceScroll);
-        markAsRead(targetSnapshot.id);
+        await markAsRead(targetSnapshot.id);
       } catch (err) {
         console.error(err);
       } finally {
@@ -443,7 +531,7 @@
       contactsView.classList.add('hidden');
       threadView.classList.remove('hidden');
       messageList.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Memuat pesan...</div>`;
-      delete unreadCounts[target.id];
+      delete unreadCounts[String(target.id).toLowerCase()];
       loadThread(true);
     }
 
@@ -471,6 +559,7 @@
         jabatan: myRole,
         pesan,
         timestamp: formatShortTime(new Date()),
+        tsMs: Date.now(),
         status: 'pending'
       };
 
@@ -511,6 +600,11 @@
       }
     });
 
+    closeInfoModalBtn.addEventListener('click', () => infoModal.classList.add('hidden'));
+    infoModal.addEventListener('click', (e) => {
+      if (e.target === infoModal) infoModal.classList.add('hidden');
+    });
+
     contactSearch.addEventListener('input', renderContacts);
     document.getElementById('backToContactsBtn').addEventListener('click', backToContacts);
     document.getElementById('refreshContactsBtn').addEventListener('click', loadContacts);
@@ -523,6 +617,7 @@
           if (activeTarget) {
             loadThread(false);
           } else {
+            pingDelivered(['GROUP', ...contacts.map(c => c.pegawai)]);
             loadUnreadCounts();
           }
         }, 8000);
