@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ruang Chat Pegawai - KPU Kabupaten Karimun</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #e8e9fb;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .soft-shadow {
+      box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.14), 0 4px 10px -2px rgba(99, 102, 241, 0.08);
+    }
+    .card-press:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center sm:py-6 text-slate-800">
+
+  <div class="w-full sm:max-w-[412px] h-screen sm:h-[844px] bg-[#f1f2fb] sm:rounded-[38px] shadow-2xl overflow-hidden flex flex-col relative">
+
+    <!-- Header -->
+    <header class="relative bg-gradient-to-br from-[#7886f8] via-[#666df2] to-[#5254e8] text-white pt-8 pb-6 px-5 rounded-b-[32px] overflow-hidden shrink-0">
+      <div class="absolute -top-12 -left-10 w-40 h-40 bg-white/10 rounded-full"></div>
+      <div class="relative z-10 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="dashboard.html" aria-label="Kembali ke Dashboard"
+             class="card-press w-10 h-10 rounded-2xl bg-white/20 hover:bg-white/30 flex items-center justify-center shrink-0 transition">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </a>
+          <div class="min-w-0">
+            <p class="text-[10px] text-indigo-100 uppercase tracking-wider">Internal KPU Karimun</p>
+            <h1 class="text-base font-bold leading-snug truncate">Chat Pegawai Terdaftar</h1>
+            <p id="userBadge" class="text-[10px] text-indigo-100/90 truncate">Memverifikasi akun...</p>
+          </div>
+        </div>
+        <button type="button" id="refreshBtn"
+          class="card-press px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-[11px] font-semibold shrink-0 transition">
+          Muat
+        </button>
+      </div>
+    </header>
+
+    <!-- Status / Akses Ditolak -->
+    <div id="accessDeniedBox" class="hidden m-5 bg-white rounded-[24px] p-5 soft-shadow border border-rose-200 text-center space-y-3">
+      <p class="text-sm font-bold text-rose-700">Akses Chat Ditolak</p>
+      <p id="accessDeniedMsg" class="text-xs text-slate-600">Hanya pegawai yang sudah terdaftar di sistem yang dapat membuka ruang chat.</p>
+      <a href="index.html" class="inline-block bg-[#5254e8] text-white text-xs font-semibold px-4 py-2.5 rounded-2xl">
+        Kembali ke Login / Daftar
+      </a>
+    </div>
+
+    <!-- Area Pesan -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+      <div class="text-center text-xs text-slate-400 py-8">Memuat percakapan...</div>
+    </main>
+
+    <!-- Input Kirim Pesan -->
+    <form id="chatForm" class="bg-white border-t border-indigo-100 px-4 py-3 flex items-center gap-2 shrink-0">
+      <input type="text" id="chatInput" required maxlength="1000" autocomplete="off"
+        placeholder="Tulis pesan internal..."
+        class="flex-1 rounded-2xl border border-indigo-100 bg-[#f7f8fe] px-3.5 py-2.5 text-xs text-slate-700 focus:border-[#5254e8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5254e8]/20 transition" />
+      <button type="submit" id="sendBtn"
+        class="card-press bg-gradient-to-r from-[#666df2] to-[#5254e8] text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-sm shrink-0 disabled:opacity-50">
+        Kirim
+      </button>
+    </form>
+  </div>
+
+  <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxENFgH91hR_f8pWPmzkqn1H0bFR_31W0sQzMHD79IOjqyXeKZg4ECSqLivbc1iTIld/exec';
+    const SESSION_KEY = 'kpu_karimun_session_v1';
+
+    let session = null;
+    try {
+      session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    } catch {
+      session = null;
+    }
+
+    if (!session || !session.pegawai) {
+      window.location.replace('index.html');
+    }
+
+    const userBadge = document.getElementById('userBadge');
+    const chatContainer = document.getElementById('chatContainer');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const accessDeniedBox = document.getElementById('accessDeniedBox');
+    const accessDeniedMsg = document.getElementById('accessDeniedMsg');
+
+    let isAuthorized = false;
+    let pollTimer = null;
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showDenied(msg) {
+      isAuthorized = false;
+      chatContainer.classList.add('hidden');
+      chatForm.classList.add('hidden');
+      accessDeniedMsg.textContent = msg;
+      accessDeniedBox.classList.remove('hidden');
+      if (pollTimer) clearInterval(pollTimer);
+    }
+
+    async function verifyRegisteredUser() {
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=users`);
+        const json = await res.json();
+        const users = Array.isArray(json.data) ? json.data : [];
+        const found = users.some(u => String(u).trim() === String(session.pegawai).trim());
+
+        if (!found) {
+          showDenied('Akun Anda belum terdaftar di sheet Users. Silakan daftar & login ulang.');
+          return false;
+        }
+
+        isAuthorized = true;
+        userBadge.textContent = `${session.nama || 'Pegawai'} • Terverifikasi`;
+        return true;
+      } catch {
+        showDenied('Gagal memverifikasi status akun ke server.');
+        return false;
+      }
+    }
+
+    function renderMessages(messages) {
+      if (!messages.length) {
+        chatContainer.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Belum ada pesan di ruang chat.</div>`;
+        return;
+      }
+
+      chatContainer.innerHTML = messages.map(m => {
+        const isMe = String(m.pegawai || '').trim() === String(session.pegawai).trim();
+        return `
+          <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[82%] rounded-2xl px-3.5 py-2.5 soft-shadow ${
+              isMe
+                ? 'bg-gradient-to-br from-[#666df2] to-[#5254e8] text-white rounded-br-sm'
+                : 'bg-white text-slate-800 border border-indigo-50 rounded-bl-sm'
+            }">
+              ${!isMe ? `<p class="text-[10px] font-bold text-[#5254e8] mb-0.5">${escapeHtml(m.nama || 'Pegawai')}</p>` : ''}
+              <p class="text-xs leading-relaxed break-words">${escapeHtml(m.pesan)}</p>
+              <p class="text-[9px] mt-1 text-right ${isMe ? 'text-indigo-100' : 'text-slate-400'}">${escapeHtml(m.timestamp || '')}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    async function loadChats() {
+      if (!isAuthorized) return;
+      try {
+        const url = `${SCRIPT_URL}?action=chats&pegawai=${encodeURIComponent(session.pegawai)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+
+        if (json.status !== 'success') {
+          showDenied(json.message || 'Akses chat ditolak.');
+          return;
+        }
+        renderMessages(Array.isArray(json.data) ? json.data : []);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isAuthorized) {
+        showDenied('Hanya user terdaftar yang dapat mengirim pesan.');
+        return;
+      }
+
+      const pesan = chatInput.value.trim();
+      if (!pesan) return;
+
+      sendBtn.disabled = true;
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'send_chat',
+            pegawai: session.pegawai,
+            nama: session.nama || '',
+            jabatan: session.jabatan || '',
+            pesan
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          chatInput.value = '';
+          await loadChats();
+        } else {
+          showDenied(json.message || 'Gagal mengirim pesan.');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Gagal mengirim pesan ke server.');
+      } finally {
+        sendBtn.disabled = false;
+        chatInput.focus();
+      }
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', loadChats);
+
+    (async () => {
+      const ok = await verifyRegisteredUser();
+      if (ok) {
+        await loadChats();
+        pollTimer = setInterval(loadChats, 10000);
+      }
+    })();
+  </script>
+</body>
+</html>
