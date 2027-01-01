@@ -71,7 +71,7 @@
     </section>
 
     <!-- ================= VIEW 2: RUANG CHAT AKTIF ================= -->
-    <section id="threadView" class="hidden flex-1 flex flex-col overflow-hidden">
+    <section id="threadView" class="hidden flex-1 flex flex-col overflow-hidden relative">
       <header class="bg-gradient-to-br from-[#7886f8] via-[#666df2] to-[#5254e8] text-white pt-7 pb-4 px-4 rounded-b-[28px] flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" id="backToContactsBtn" aria-label="Daftar Kontak"
@@ -98,12 +98,67 @@
         <div class="text-center text-xs text-slate-400 py-8">Memuat pesan...</div>
       </main>
 
-      <form id="messageForm" class="bg-white border-t border-indigo-100 px-3.5 py-3 flex items-center gap-2 shrink-0">
-        <input type="text" id="messageInput" required maxlength="1000" autocomplete="off"
+      <!-- Popover Lampiran ala WhatsApp -->
+      <div id="attachMenu" class="hidden absolute bottom-[74px] left-3.5 z-30 bg-white rounded-3xl p-2.5 soft-shadow border border-indigo-100 w-48 space-y-1">
+        <button type="button" data-attach="doc"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-2xl text-xs font-medium text-slate-700 hover:bg-[#f1f2fb] transition text-left">
+          <span class="w-7 h-7 rounded-xl bg-indigo-100 text-[#5254e8] flex items-center justify-center shrink-0">📄</span>
+          <span>Dokumen</span>
+        </button>
+        <button type="button" data-attach="media"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-2xl text-xs font-medium text-slate-700 hover:bg-[#f1f2fb] transition text-left">
+          <span class="w-7 h-7 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0">🖼️</span>
+          <span>Foto &amp; Video</span>
+        </button>
+        <button type="button" data-attach="camera"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-2xl text-xs font-medium text-slate-700 hover:bg-[#f1f2fb] transition text-left">
+          <span class="w-7 h-7 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">📷</span>
+          <span>Kamera</span>
+        </button>
+        <button type="button" data-attach="audio"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-2xl text-xs font-medium text-slate-700 hover:bg-[#f1f2fb] transition text-left">
+          <span class="w-7 h-7 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">🎧</span>
+          <span>Audio</span>
+        </button>
+      </div>
+
+      <!-- Panel Emot & Stiker -->
+      <div id="emojiStickerPanel" class="hidden bg-white border-t border-indigo-100 px-3.5 py-2.5 shrink-0">
+        <div class="flex items-center gap-2 mb-2">
+          <button type="button" id="tabEmojiBtn" class="px-3 py-1 rounded-xl text-[11px] font-semibold bg-[#5254e8] text-white">Emot</button>
+          <button type="button" id="tabStickerBtn" class="px-3 py-1 rounded-xl text-[11px] font-semibold bg-[#eef0ff] text-[#5254e8]">Stiker</button>
+          <button type="button" id="closePickerBtn" class="ml-auto text-[11px] text-slate-400 hover:text-slate-700">Tutup</button>
+        </div>
+        <div id="emojiGrid" class="grid grid-cols-8 gap-1.5 text-center text-lg max-h-32 overflow-y-auto"></div>
+        <div id="stickerGrid" class="hidden grid-cols-4 gap-2 max-h-36 overflow-y-auto"></div>
+      </div>
+
+      <!-- Input tersembunyi untuk lampiran -->
+      <input type="file" id="fileDocInput" class="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" />
+      <input type="file" id="fileMediaInput" class="hidden" accept="image/*,video/*" />
+      <input type="file" id="fileCameraInput" class="hidden" accept="image/*" capture="environment" />
+      <input type="file" id="fileAudioInput" class="hidden" accept="audio/*" />
+
+      <!-- Form Input Chat -->
+      <form id="messageForm" class="bg-white border-t border-indigo-100 px-2.5 py-2.5 flex items-center gap-1.5 shrink-0">
+        <button type="button" id="attachBtn" aria-label="Lampiran"
+          class="card-press w-9 h-9 rounded-2xl bg-[#f1f2fb] hover:bg-indigo-100 text-[#5254e8] flex items-center justify-center shrink-0 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+          </svg>
+        </button>
+
+        <button type="button" id="pickerBtn" aria-label="Emot dan Stiker"
+          class="card-press w-9 h-9 rounded-2xl bg-[#f1f2fb] hover:bg-indigo-100 text-[#5254e8] flex items-center justify-center shrink-0 transition text-base">
+          😊
+        </button>
+
+        <input type="text" id="messageInput" maxlength="1000" autocomplete="off"
           placeholder="Ketik pesan..."
-          class="flex-1 rounded-2xl border border-indigo-100 bg-[#f7f8fe] px-3.5 py-2.5 text-xs text-slate-700 focus:border-[#5254e8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5254e8]/20" />
+          class="flex-1 min-w-0 rounded-2xl border border-indigo-100 bg-[#f7f8fe] px-3 py-2 text-xs text-slate-700 focus:border-[#5254e8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5254e8]/20" />
+
         <button type="submit" id="sendMessageBtn"
-          class="card-press bg-gradient-to-r from-[#666df2] to-[#5254e8] text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shrink-0 disabled:opacity-50">
+          class="card-press bg-gradient-to-r from-[#666df2] to-[#5254e8] text-white text-xs font-semibold px-3.5 py-2 rounded-2xl shrink-0 disabled:opacity-50">
           Kirim
         </button>
       </form>
@@ -131,6 +186,8 @@
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxENFgH91hR_f8pWPmzkqn1H0bFR_31W0sQzMHD79IOjqyXeKZg4ECSqLivbc1iTIld/exec';
     const SESSION_KEY = 'kpu_karimun_session_v1';
+    const DRIVE_FOLDER_ID = '1rD3yaomLrz_vQeaHmuykkM8lRhEXytlK';
+    const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB aman untuk payload Apps Script
 
     let session = null;
     try {
@@ -163,11 +220,35 @@
     const messageInput = document.getElementById('messageInput');
     const sendMessageBtn = document.getElementById('sendMessageBtn');
 
+    const attachBtn = document.getElementById('attachBtn');
+    const attachMenu = document.getElementById('attachMenu');
+    const pickerBtn = document.getElementById('pickerBtn');
+    const emojiStickerPanel = document.getElementById('emojiStickerPanel');
+    const tabEmojiBtn = document.getElementById('tabEmojiBtn');
+    const tabStickerBtn = document.getElementById('tabStickerBtn');
+    const closePickerBtn = document.getElementById('closePickerBtn');
+    const emojiGrid = document.getElementById('emojiGrid');
+    const stickerGrid = document.getElementById('stickerGrid');
+
+    const fileDocInput = document.getElementById('fileDocInput');
+    const fileMediaInput = document.getElementById('fileMediaInput');
+    const fileCameraInput = document.getElementById('fileCameraInput');
+    const fileAudioInput = document.getElementById('fileAudioInput');
+
     const infoModal = document.getElementById('infoModal');
     const closeInfoModalBtn = document.getElementById('closeInfoModalBtn');
 
+    const EMOJIS = ['😀','😂','🥰','👍','🙏','👏','🔥','✅','📌','📎','🗓️','⏰','💼','🤝','🎉','❤️','😎','🤔','😅','🫡','📣','📝','📊','✨'];
+
+    const STICKERS = [
+      { label: 'Siap Laksanakan', bg: '#5254e8', fg: '#ffffff', icon: '✓' },
+      { label: 'Semangat KPU', bg: '#0ea5e9', fg: '#ffffff', icon: '★' },
+      { label: 'Noted!', bg: '#f59e0b', fg: '#ffffff', icon: '!' },
+      { label: 'Terima Kasih', bg: '#10b981', fg: '#ffffff', icon: '♥' }
+    ];
+
     let contacts = [];
-    let unreadCounts = {}; // keyed by lowercase contact ('group' or pegawai.toLowerCase())
+    let unreadCounts = {};
     let activeTarget = null;
     let authorized = false;
     let pollTimer = null;
@@ -201,51 +282,182 @@
 
     function formatMs(ms) {
       if (!ms || Number(ms) <= 0) return '-';
-      const d = new Date(Number(ms));
-      return d.toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+      return new Date(Number(ms)).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
     }
 
-    // Ikon status ala WhatsApp: Jam / Ceklis 1 Abu / Ceklis 2 Abu / Ceklis 2 Biru
+    function buildStickerDataUrl(st) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+        <rect rx="28" width="160" height="160" fill="${st.bg}"/>
+        <circle cx="80" cy="64" r="30" fill="rgba(255,255,255,0.2)"/>
+        <text x="80" y="77" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="bold" fill="${st.fg}">${st.icon}</text>
+        <text x="80" y="128" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="bold" fill="${st.fg}">${st.label}</text>
+      </svg>`;
+      return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+    }
+
+    function initEmojiAndStickers() {
+      emojiGrid.innerHTML = EMOJIS.map(em =>
+        `<button type="button" class="emoji-item p-1.5 rounded-xl hover:bg-indigo-50" data-emoji="${em}">${em}</button>`
+      ).join('');
+
+      emojiGrid.querySelectorAll('.emoji-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          messageInput.value += btn.dataset.emoji;
+          messageInput.focus();
+        });
+      });
+
+      stickerGrid.innerHTML = STICKERS.map((st, idx) => {
+        const src = buildStickerDataUrl(st);
+        return `
+          <button type="button" data-sticker-idx="${idx}" class="sticker-item rounded-2xl overflow-hidden border border-indigo-100 hover:scale-95 transition">
+            <img src="${src}" alt="${escapeHtml(st.label)}" class="w-full h-20 object-cover" />
+          </button>
+        `;
+      }).join('');
+
+      stickerGrid.querySelectorAll('.sticker-item').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const st = STICKERS[Number(btn.dataset.stickerIdx)];
+          if (!st || !activeTarget) return;
+          emojiStickerPanel.classList.add('hidden');
+          await sendChatPayload({
+            pesan: `[STIKER] ${st.label}`,
+            kind: 'sticker',
+            fileName: `${st.label}.svg`,
+            fileUrl: buildStickerDataUrl(st)
+          });
+        });
+      });
+    }
+
+    tabEmojiBtn.addEventListener('click', () => {
+      emojiGrid.classList.remove('hidden');
+      stickerGrid.classList.add('hidden');
+      tabEmojiBtn.className = 'px-3 py-1 rounded-xl text-[11px] font-semibold bg-[#5254e8] text-white';
+      tabStickerBtn.className = 'px-3 py-1 rounded-xl text-[11px] font-semibold bg-[#eef0ff] text-[#5254e8]';
+    });
+
+    tabStickerBtn.addEventListener('click', () => {
+      stickerGrid.classList.remove('hidden');
+      stickerGrid.classList.add('grid');
+      emojiGrid.classList.add('hidden');
+      tabStickerBtn.className = 'px-3 py-1 rounded-xl text-[11px] font-semibold bg-[#5254e8] text-white';
+      tabEmojiBtn.className = 'px-3 py-1 rounded-xl text-[11px] font-semibold bg-[#eef0ff] text-[#5254e8]';
+    });
+
+    pickerBtn.addEventListener('click', () => {
+      attachMenu.classList.add('hidden');
+      emojiStickerPanel.classList.toggle('hidden');
+    });
+
+    closePickerBtn.addEventListener('click', () => emojiStickerPanel.classList.add('hidden'));
+
+    attachBtn.addEventListener('click', () => {
+      emojiStickerPanel.classList.add('hidden');
+      attachMenu.classList.toggle('hidden');
+    });
+
+    attachMenu.querySelectorAll('[data-attach]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.attach;
+        attachMenu.classList.add('hidden');
+        if (mode === 'doc') fileDocInput.click();
+        else if (mode === 'media') fileMediaInput.click();
+        else if (mode === 'camera') fileCameraInput.click();
+        else if (mode === 'audio') fileAudioInput.click();
+      });
+    });
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || '');
+          const base64 = res.includes(',') ? res.split(',')[1] : res;
+          resolve(base64);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleFileSelected(file, category) {
+      if (!file || !activeTarget) return;
+      if (file.size > MAX_UPLOAD_BYTES) {
+        alert('Ukuran file maksimal 4 MB.');
+        return;
+      }
+
+      const targetId = activeTarget.id;
+      const localId = `tmp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const pendingMsg = {
+        localId,
+        pegawai: myId,
+        nama: myName,
+        jabatan: myRole,
+        pesan: `Mengunggah ${file.name}...`,
+        timestamp: formatShortTime(new Date()),
+        tsMs: Date.now(),
+        status: 'pending'
+      };
+      if (!localPendingByTarget[targetId]) localPendingByTarget[targetId] = [];
+      localPendingByTarget[targetId].push(pendingMsg);
+      renderMessages(true);
+
+      try {
+        const base64Data = await readFileAsBase64(file);
+        const upRes = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'upload_chat_file',
+            pegawai: myId,
+            folderId: DRIVE_FOLDER_ID,
+            fileName: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            base64Data
+          })
+        });
+        const upJson = await upRes.json();
+        if (upJson.status !== 'success' || !upJson.url) {
+          throw new Error(upJson.message || 'Gagal mengunggah ke Google Drive.');
+        }
+
+        localPendingByTarget[targetId] = (localPendingByTarget[targetId] || []).filter(m => m.localId !== localId);
+        const isImage = category === 'camera' || (file.type || '').startsWith('image/');
+        const label = category === 'audio' ? 'Audio' : (isImage ? 'Foto' : 'Dokumen');
+
+        await sendChatPayload({
+          pesan: `[${label}] ${file.name} - ${upJson.url}`,
+          kind: isImage ? 'image' : 'file',
+          fileName: file.name,
+          fileUrl: upJson.url
+        });
+      } catch (err) {
+        pendingMsg.status = 'failed';
+        pendingMsg.pesan = `Gagal unggah: ${file.name}`;
+        renderMessages(true);
+        console.error(err);
+      }
+    }
+
+    fileDocInput.addEventListener('change', (e) => { handleFileSelected(e.target.files?.[0], 'doc'); e.target.value = ''; });
+    fileMediaInput.addEventListener('change', (e) => { handleFileSelected(e.target.files?.[0], 'media'); e.target.value = ''; });
+    fileCameraInput.addEventListener('change', (e) => { handleFileSelected(e.target.files?.[0], 'camera'); e.target.value = ''; });
+    fileAudioInput.addEventListener('change', (e) => { handleFileSelected(e.target.files?.[0], 'audio'); e.target.value = ''; });
+
     function renderStatusIcon(status) {
       if (status === 'pending' || status === 'failed') {
-        const title = status === 'failed' ? 'Gagal terkirim (klik untuk info)' : 'Mengirim...';
-        return `
-          <span title="${title}" class="inline-flex items-center text-indigo-100">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
-            </svg>
-          </span>
-        `;
+        return `<span title="Menunggu / Gagal" class="inline-flex items-center text-indigo-100"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path></svg></span>`;
       }
       if (status === 'read') {
-        return `
-          <span title="Dibaca" class="inline-flex items-center text-sky-300">
-            <svg class="w-4 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 20 14">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M1 7.5l3.5 3.5L11 4.5"></path>
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 7.5L11 11l7.5-7.5"></path>
-            </svg>
-          </span>
-        `;
+        return `<span title="Dibaca" class="inline-flex items-center text-sky-300"><svg class="w-4 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 20 14"><path stroke-linecap="round" stroke-linejoin="round" d="M1 7.5l3.5 3.5L11 4.5"></path><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 7.5L11 11l7.5-7.5"></path></svg></span>`;
       }
       if (status === 'delivered') {
-        return `
-          <span title="Tersampaikan" class="inline-flex items-center text-slate-200/90">
-            <svg class="w-4 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 20 14">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M1 7.5l3.5 3.5L11 4.5"></path>
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 7.5L11 11l7.5-7.5"></path>
-            </svg>
-          </span>
-        `;
+        return `<span title="Tersampaikan" class="inline-flex items-center text-slate-200/90"><svg class="w-4 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 20 14"><path stroke-linecap="round" stroke-linejoin="round" d="M1 7.5l3.5 3.5L11 4.5"></path><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 7.5L11 11l7.5-7.5"></path></svg></span>`;
       }
-      // sent (ceklis 1 abu-abu)
-      return `
-        <span title="Terkirim ke server" class="inline-flex items-center text-slate-200/80">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-          </svg>
-        </span>
-      `;
+      return `<span title="Terkirim" class="inline-flex items-center text-slate-200/80"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg></span>`;
     }
 
     function showDenied(msg) {
@@ -262,12 +474,7 @@
     function getUnreadBadgeHtml(key) {
       const count = Number(unreadCounts[String(key || '').toLowerCase()] || 0);
       if (count <= 0) return '';
-      const label = count > 99 ? '99+' : String(count);
-      return `
-        <span class="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold inline-flex items-center justify-center shadow-sm shrink-0">
-          ${label}
-        </span>
-      `;
+      return `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold inline-flex items-center justify-center shadow-sm shrink-0">${count > 99 ? '99+' : count}</span>`;
     }
 
     function renderContacts() {
@@ -281,9 +488,7 @@
       const groupCard = `
         <button type="button" data-target="GROUP" data-title="Grup Internal KPU" data-subtitle="Semua pegawai terdaftar" data-group="1"
           class="contact-item card-press w-full flex items-center gap-3.5 bg-white rounded-2xl p-3.5 soft-shadow border border-indigo-100 text-left hover:border-indigo-300 transition">
-          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#666df2] to-[#5254e8] text-white font-bold text-xs flex items-center justify-center shrink-0">
-            ALL
-          </div>
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#666df2] to-[#5254e8] text-white font-bold text-xs flex items-center justify-center shrink-0">ALL</div>
           <div class="flex-1 min-w-0">
             <p class="text-sm font-semibold text-slate-800 truncate">Grup Internal KPU</p>
             <p class="text-[11px] text-indigo-600 truncate">Ruang diskusi bersama pegawai terdaftar</p>
@@ -300,9 +505,7 @@
         return `
           <button type="button" data-target="${escapeHtml(c.pegawai)}" data-title="${escapeHtml(c.nama || c.pegawai)}" data-subtitle="${escapeHtml(c.pegawai)}" data-group="0"
             class="contact-item card-press w-full flex items-center gap-3.5 bg-white rounded-2xl p-3.5 soft-shadow border border-indigo-50 text-left hover:border-indigo-200 transition">
-            <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-[#5254e8] font-bold text-xs flex items-center justify-center shrink-0">
-              ${escapeHtml(initials(c.nama || c.pegawai))}
-            </div>
+            <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-[#5254e8] font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml(initials(c.nama || c.pegawai))}</div>
             <div class="flex-1 min-w-0">
               <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.nama || c.pegawai)}</p>
               <p class="text-[11px] text-slate-500 truncate">${escapeHtml(c.pegawai)}</p>
@@ -315,10 +518,7 @@
         `;
       }).join('');
 
-      contactList.innerHTML = groupCard + (userCards || `
-        <div class="text-center text-xs text-slate-400 py-6">Kontak pegawai tidak ditemukan.</div>
-      `);
-
+      contactList.innerHTML = groupCard + (userCards || `<div class="text-center text-xs text-slate-400 py-6">Kontak pegawai tidak ditemukan.</div>`);
       contactList.querySelectorAll('.contact-item').forEach(btn => {
         btn.addEventListener('click', () => {
           openThread({
@@ -337,12 +537,7 @@
         await fetch(SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'mark_delivered',
-            pegawai: myId,
-            targets,
-            tsMs: Date.now()
-          })
+          body: JSON.stringify({ action: 'mark_delivered', pegawai: myId, targets, tsMs: Date.now() })
         });
       } catch (_) {}
     }
@@ -354,13 +549,9 @@
         const json = await res.json();
         if (json.status === 'success' && json.counts && typeof json.counts === 'object') {
           const normalized = {};
-          Object.entries(json.counts).forEach(([k, v]) => {
-            normalized[String(k || '').toLowerCase()] = Number(v || 0);
-          });
+          Object.entries(json.counts).forEach(([k, v]) => { normalized[String(k || '').toLowerCase()] = Number(v || 0); });
           unreadCounts = normalized;
-          if (!activeTarget) {
-            renderContacts();
-          }
+          if (!activeTarget) renderContacts();
         }
       } catch (err) {
         console.error('Gagal memuat unread:', err);
@@ -374,12 +565,7 @@
         await fetch(SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'mark_read',
-            pegawai: myId,
-            target: targetId,
-            readMs: Date.now()
-          })
+          body: JSON.stringify({ action: 'mark_read', pegawai: myId, target: targetId, readMs: Date.now() })
         });
       } catch (_) {}
     }
@@ -395,19 +581,12 @@
 
         const rawList = Array.isArray(json.data) ? json.data : [];
         const normalized = rawList
-          .map(item =>
-            typeof item === 'string'
-              ? { pegawai: String(item).trim(), nama: String(item).trim(), jabatan: 'Pegawai Terdaftar' }
-              : {
-                  pegawai: String(item?.pegawai || '').trim(),
-                  nama: String(item?.nama || item?.pegawai || '').trim(),
-                  jabatan: String(item?.jabatan || 'Pegawai Terdaftar').trim()
-                }
-          )
+          .map(item => typeof item === 'string'
+            ? { pegawai: String(item).trim(), nama: String(item).trim(), jabatan: 'Pegawai Terdaftar' }
+            : { pegawai: String(item?.pegawai || '').trim(), nama: String(item?.nama || item?.pegawai || '').trim(), jabatan: String(item?.jabatan || 'Pegawai Terdaftar').trim() })
           .filter(item => item.pegawai);
 
-        const meFound = normalized.some(u => u.pegawai.toLowerCase() === myKey);
-        if (!meFound) {
+        if (!normalized.some(u => u.pegawai.toLowerCase() === myKey)) {
           showDenied('Akun Anda belum terdaftar di sheet Users. Silakan daftar & login ulang.');
           return;
         }
@@ -416,8 +595,7 @@
         deniedBanner.classList.add('hidden');
         contacts = normalized.filter(u => u.pegawai.toLowerCase() !== myKey);
 
-        const deliveryTargets = ['GROUP', ...contacts.map(c => c.pegawai)];
-        await pingDelivered(deliveryTargets);
+        await pingDelivered(['GROUP', ...contacts.map(c => c.pegawai)]);
         await loadUnreadCounts();
         renderContacts();
       } catch {
@@ -425,8 +603,27 @@
       }
     }
 
+    function renderMessageBody(msg) {
+      const raw = String(msg.pesan || '');
+      if (raw.startsWith('[STIKER] ')) {
+        const label = raw.replace('[STIKER] ', '').trim();
+        const st = STICKERS.find(s => s.label === label) || STICKERS[0];
+        return `<img src="${buildStickerDataUrl(st)}" alt="${escapeHtml(label)}" class="w-28 h-28 rounded-2xl object-cover" />`;
+      }
+      const urlMatch = raw.match(/https?:\/\/\S+/);
+      if (urlMatch) {
+        const url = urlMatch[0];
+        const prefix = raw.replace(url, '').replace(/\s*-\s*$/, '').trim();
+        return `
+          ${prefix ? `<p class="text-xs leading-relaxed break-words mb-1">${escapeHtml(prefix)}</p>` : ''}
+          <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] underline break-all">Buka di Google Drive</a>
+        `;
+      }
+      return `<p class="text-xs leading-relaxed break-words">${escapeHtml(raw)}</p>`;
+    }
+
     function openMessageInfo(msg) {
-      const statusLabels = {
+      const labels = {
         pending: 'Menunggu jaringan (Jam)',
         failed: 'Gagal terkirim (Jam)',
         sent: 'Terkirim ke server (Ceklis 1)',
@@ -434,7 +631,7 @@
         read: 'Dibaca (Ceklis 2 Biru)'
       };
       document.getElementById('infoMsgPreview').textContent = msg.pesan || '';
-      document.getElementById('infoStatus').textContent = statusLabels[msg.status] || msg.status || '-';
+      document.getElementById('infoStatus').textContent = labels[msg.status] || msg.status || '-';
       document.getElementById('infoSent').textContent = msg.tsMs ? formatMs(msg.tsMs) : (msg.timestamp || '-');
       document.getElementById('infoDelivered').textContent = formatMs(msg.deliveredAtMs);
       document.getElementById('infoRead').textContent = formatMs(msg.readAtMs);
@@ -456,19 +653,15 @@
       messageList.innerHTML = combined.map((m, idx) => {
         const isMe = String(m.pegawai || '').trim().toLowerCase() === myKey;
         const statusIcon = isMe ? renderStatusIcon(m.status || 'sent') : '';
-        const failedHint = isMe && m.status === 'failed'
-          ? '<span class="text-[9px] text-rose-200 ml-1">Gagal</span>'
-          : '';
+        const failedHint = isMe && m.status === 'failed' ? '<span class="text-[9px] text-rose-200 ml-1">Gagal</span>' : '';
 
         return `
           <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
             <div data-msg-idx="${idx}" class="msg-bubble max-w-[82%] rounded-2xl px-3.5 py-2.5 soft-shadow ${isMe ? 'cursor-pointer' : ''} ${
-              isMe
-                ? 'bg-gradient-to-br from-[#666df2] to-[#5254e8] text-white rounded-br-sm'
-                : 'bg-white text-slate-800 border border-indigo-50 rounded-bl-sm'
+              isMe ? 'bg-gradient-to-br from-[#666df2] to-[#5254e8] text-white rounded-br-sm' : 'bg-white text-slate-800 border border-indigo-50 rounded-bl-sm'
             }">
               ${!isMe && activeTarget?.isGroup ? `<p class="text-[10px] font-bold text-[#5254e8] mb-0.5">${escapeHtml(m.nama || m.pegawai)}</p>` : ''}
-              <p class="text-xs leading-relaxed break-words">${escapeHtml(m.pesan)}</p>
+              ${renderMessageBody(m)}
               <div class="mt-1 flex items-center ${isMe ? 'justify-start gap-1.5' : 'justify-end'}">
                 ${isMe ? `${statusIcon}${failedHint}` : ''}
                 <p class="text-[9px] ${isMe ? 'text-indigo-100' : 'text-slate-400'}">${escapeHtml(m.timestamp || '')}</p>
@@ -479,11 +672,8 @@
       }).join('');
 
       messageList.querySelectorAll('.msg-bubble').forEach(el => {
-        const idx = Number(el.dataset.msgIdx);
-        const msg = combined[idx];
-        if (!msg) return;
-        const isMe = String(msg.pegawai || '').trim().toLowerCase() === myKey;
-        if (isMe) {
+        const msg = combined[Number(el.dataset.msgIdx)];
+        if (msg && String(msg.pegawai || '').trim().toLowerCase() === myKey) {
           el.addEventListener('click', () => openMessageInfo(msg));
         }
       });
@@ -499,13 +689,11 @@
       const targetSnapshot = activeTarget;
 
       try {
-        await pingDelivered([targetSnapshot.id]);
         const url = `${SCRIPT_URL}?action=chats&pegawai=${encodeURIComponent(myId)}&target=${encodeURIComponent(targetSnapshot.id)}&limit=60`;
         const res = await fetch(url, { cache: 'no-store' });
         const json = await res.json();
 
         if (!activeTarget || activeTarget.id !== targetSnapshot.id) return;
-
         if (json.status !== 'success') {
           showDenied(json.message || 'Akses chat ditolak.');
           backToContacts();
@@ -522,9 +710,11 @@
       }
     }
 
-    function openThread(target) {
+    async function openThread(target) {
       activeTarget = target;
       serverMessages = [];
+      attachMenu.classList.add('hidden');
+      emojiStickerPanel.classList.add('hidden');
       activeAvatar.textContent = target.isGroup ? 'ALL' : initials(target.title);
       activeTitle.textContent = target.title;
       activeSubtitle.textContent = target.subtitle;
@@ -532,23 +722,23 @@
       threadView.classList.remove('hidden');
       messageList.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">Memuat pesan...</div>`;
       delete unreadCounts[String(target.id).toLowerCase()];
-      loadThread(true);
+
+      await pingDelivered([target.id]);
+      await loadThread(true);
     }
 
     function backToContacts() {
       activeTarget = null;
+      attachMenu.classList.add('hidden');
+      emojiStickerPanel.classList.add('hidden');
       threadView.classList.add('hidden');
       contactsView.classList.remove('hidden');
       loadUnreadCounts();
       renderContacts();
     }
 
-    messageForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!authorized || !activeTarget) return;
-
-      const pesan = messageInput.value.trim();
-      if (!pesan) return;
+    async function sendChatPayload({ pesan }) {
+      if (!authorized || !activeTarget || !pesan) return;
 
       const targetId = activeTarget.id;
       const localId = `tmp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -565,7 +755,6 @@
 
       if (!localPendingByTarget[targetId]) localPendingByTarget[targetId] = [];
       localPendingByTarget[targetId].push(pendingMsg);
-      messageInput.value = '';
       renderMessages(true);
 
       sendMessageBtn.disabled = true;
@@ -583,7 +772,6 @@
           })
         });
         const json = await res.json();
-
         if (json.status === 'success') {
           localPendingByTarget[targetId] = (localPendingByTarget[targetId] || []).filter(m => m.localId !== localId);
           await loadThread(true);
@@ -598,28 +786,41 @@
         sendMessageBtn.disabled = false;
         messageInput.focus();
       }
+    }
+
+    messageForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pesan = messageInput.value.trim();
+      if (!pesan) return;
+      messageInput.value = '';
+      await sendChatPayload({ pesan });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && authorized) {
+        const targets = activeTarget ? [activeTarget.id] : ['GROUP', ...contacts.map(c => c.pegawai)];
+        pingDelivered(targets);
+        if (activeTarget) loadThread(false);
+        else loadUnreadCounts();
+      }
     });
 
     closeInfoModalBtn.addEventListener('click', () => infoModal.classList.add('hidden'));
-    infoModal.addEventListener('click', (e) => {
-      if (e.target === infoModal) infoModal.classList.add('hidden');
-    });
+    infoModal.addEventListener('click', (e) => { if (e.target === infoModal) infoModal.classList.add('hidden'); });
 
     contactSearch.addEventListener('input', renderContacts);
     document.getElementById('backToContactsBtn').addEventListener('click', backToContacts);
     document.getElementById('refreshContactsBtn').addEventListener('click', loadContacts);
     document.getElementById('refreshThreadBtn').addEventListener('click', () => loadThread(true));
 
+    initEmojiAndStickers();
+
     (async () => {
       await loadContacts();
       if (authorized && !pollTimer) {
         pollTimer = setInterval(() => {
-          if (activeTarget) {
-            loadThread(false);
-          } else {
-            pingDelivered(['GROUP', ...contacts.map(c => c.pegawai)]);
-            loadUnreadCounts();
-          }
+          if (activeTarget) loadThread(false);
+          else loadUnreadCounts();
         }, 8000);
       }
     })();
