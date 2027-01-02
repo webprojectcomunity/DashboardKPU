@@ -186,7 +186,7 @@
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxENFgH91hR_f8pWPmzkqn1H0bFR_31W0sQzMHD79IOjqyXeKZg4ECSqLivbc1iTIld/exec';
     const SESSION_KEY = 'kpu_karimun_session_v1';
-    const DRIVE_FOLDER_ID = '1qx753TGMrfn4_XvpR0zxqnt4TsZrhRHU';
+    const DRIVE_FOLDER_ID = '1rD3yaomLrz_vQeaHmuykkM8lRhEXytlK';
     const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB aman untuk payload Apps Script
 
     let session = null;
@@ -382,11 +382,45 @@
       });
     }
 
+    async function compressImageToBase64(file, maxWidth = 1280, quality = 0.78) {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, maxWidth / bitmap.width);
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(bitmap, 0, 0, width, height);
+      bitmap.close?.();
+
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      return {
+        mimeType: 'image/jpeg',
+        fileName: file.name.replace(/\.[^.]+$/, '') + '.jpg',
+        base64Data: dataUrl.split(',')[1] || ''
+      };
+    }
+
     async function handleFileSelected(file, category) {
       if (!file || !activeTarget) return;
-      if (file.size > MAX_UPLOAD_BYTES) {
-        alert('Ukuran file maksimal 4 MB.');
-        return;
+
+      const isImageFile = (file.type || '').startsWith('image/');
+      let uploadPayload;
+
+      if (isImageFile) {
+        uploadPayload = await compressImageToBase64(file);
+      } else {
+        if (file.size > MAX_UPLOAD_BYTES) {
+          alert('Ukuran file maksimal 4 MB.');
+          return;
+        }
+        uploadPayload = {
+          mimeType: file.type || 'application/octet-stream',
+          fileName: file.name,
+          base64Data: await readFileAsBase64(file)
+        };
       }
 
       const targetId = activeTarget.id;
@@ -396,7 +430,7 @@
         pegawai: myId,
         nama: myName,
         jabatan: myRole,
-        pesan: `Mengunggah ${file.name}...`,
+        pesan: `Mengunggah ${uploadPayload.fileName}...`,
         timestamp: formatShortTime(new Date()),
         tsMs: Date.now(),
         status: 'pending'
@@ -406,7 +440,6 @@
       renderMessages(true);
 
       try {
-        const base64Data = await readFileAsBase64(file);
         const upRes = await fetch(SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -414,9 +447,9 @@
             action: 'upload_chat_file',
             pegawai: myId,
             folderId: DRIVE_FOLDER_ID,
-            fileName: file.name,
-            mimeType: file.type || 'application/octet-stream',
-            base64Data
+            fileName: uploadPayload.fileName,
+            mimeType: uploadPayload.mimeType,
+            base64Data: uploadPayload.base64Data
           })
         });
         const upJson = await upRes.json();
@@ -425,18 +458,18 @@
         }
 
         localPendingByTarget[targetId] = (localPendingByTarget[targetId] || []).filter(m => m.localId !== localId);
-        const isImage = category === 'camera' || (file.type || '').startsWith('image/');
+        const isImage = category === 'camera' || isImageFile;
         const label = category === 'audio' ? 'Audio' : (isImage ? 'Foto' : 'Dokumen');
 
         await sendChatPayload({
-          pesan: `[${label}] ${file.name} - ${upJson.url}`,
+          pesan: `[${label}] ${uploadPayload.fileName} - ${upJson.url}`,
           kind: isImage ? 'image' : 'file',
-          fileName: file.name,
+          fileName: uploadPayload.fileName,
           fileUrl: upJson.url
         });
       } catch (err) {
         pendingMsg.status = 'failed';
-        pendingMsg.pesan = `Gagal unggah: ${file.name}`;
+        pendingMsg.pesan = `Gagal unggah: ${uploadPayload.fileName}`;
         renderMessages(true);
         console.error(err);
       }
