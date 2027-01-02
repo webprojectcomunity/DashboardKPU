@@ -181,6 +181,20 @@
       </div>
     </div>
 
+    <!-- ================= MODAL BUKA MEDIA / DOKUMEN ================= -->
+    <div id="mediaViewerModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
+      <div class="w-full max-w-[368px] max-h-[85vh] bg-white rounded-3xl overflow-hidden flex flex-col soft-shadow">
+        <div class="px-4 py-3 bg-[#5254e8] text-white flex items-center justify-between gap-2 shrink-0">
+          <p id="mediaViewerTitle" class="text-xs font-bold truncate">Pratinjau File</p>
+          <div class="flex items-center gap-2 shrink-0">
+            <a id="mediaSaveDeviceLink" download class="text-[11px] bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-xl">Simpan</a>
+            <button type="button" id="closeMediaViewerBtn" class="text-xs font-semibold px-2 py-1">Tutup</button>
+          </div>
+        </div>
+        <div id="mediaViewerBody" class="p-4 overflow-auto flex-1 flex items-center justify-center bg-[#f1f2fb] text-xs text-slate-700"></div>
+      </div>
+    </div>
+
   </div>
 
   <script>
@@ -188,6 +202,11 @@
     const SESSION_KEY = 'kpu_karimun_session_v1';
     const DRIVE_FOLDER_ID = '1rD3yaomLrz_vQeaHmuykkM8lRhEXytlK';
     const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB aman untuk payload Apps Script
+
+    const MEDIA_DB_NAME = 'kpu_chat_media_v1';
+    const MEDIA_STORE = 'files';
+    const downloadedFileIds = new Set();
+    let activeObjectUrl = null;
 
     let session = null;
     try {
@@ -238,6 +257,12 @@
     const infoModal = document.getElementById('infoModal');
     const closeInfoModalBtn = document.getElementById('closeInfoModalBtn');
 
+    const mediaViewerModal = document.getElementById('mediaViewerModal');
+    const mediaViewerTitle = document.getElementById('mediaViewerTitle');
+    const mediaViewerBody = document.getElementById('mediaViewerBody');
+    const mediaSaveDeviceLink = document.getElementById('mediaSaveDeviceLink');
+    const closeMediaViewerBtn = document.getElementById('closeMediaViewerBtn');
+
     const EMOJIS = ['😀','😂','🥰','👍','🙏','👏','🔥','✅','📌','📎','🗓️','⏰','💼','🤝','🎉','❤️','😎','🤔','😅','🫡','📣','📝','📊','✨'];
 
     const STICKERS = [
@@ -285,6 +310,139 @@
       return new Date(Number(ms)).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
     }
 
+    function openMediaDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(MEDIA_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(MEDIA_STORE)) {
+            req.result.createObjectStore(MEDIA_STORE, { keyPath: 'fileId' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveDownloadedMedia(record) {
+      const db = await openMediaDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(MEDIA_STORE, 'readwrite');
+        tx.objectStore(MEDIA_STORE).put(record);
+        tx.oncomplete = () => {
+          downloadedFileIds.add(record.fileId);
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getDownloadedMedia(fileId) {
+      const db = await openMediaDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(MEDIA_STORE, 'readonly');
+        const req = tx.objectStore(MEDIA_STORE).get(fileId);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function hydrateDownloadedIndex(attachments) {
+      const ids = [...new Set(attachments.map(a => a.fileId).filter(Boolean))];
+      await Promise.all(ids.map(async (id) => {
+        try {
+          const rec = await getDownloadedMedia(id);
+          if (rec) downloadedFileIds.add(id);
+        } catch (_) {}
+      }));
+    }
+
+    function extractDriveFileId(url = '') {
+      const m1 = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (m1) return m1[1];
+      const m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      return m2 ? m2[1] : '';
+    }
+
+    function parseAttachmentMessage(raw = '') {
+      const match = String(raw).match(/^\[(Dokumen|Foto|Audio|Video)\]\s+(.+?)\s+-\s+(https?:\/\/\S+)$/i);
+      if (!match) return null;
+      const fileId = extractDriveFileId(match[3]);
+      if (!fileId) return null;
+      return {
+        category: match[1],
+        fileName: match[2].trim(),
+        fileId
+      };
+    }
+
+    function base64ToBlob(base64, mimeType) {
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mimeType || 'application/octet-stream' });
+    }
+
+    async function downloadAttachment(fileId, fallbackName, category) {
+      const res = await fetch(
+        `${SCRIPT_URL}?action=download_chat_file&pegawai=${encodeURIComponent(myId)}&fileId=${encodeURIComponent(fileId)}`,
+        { cache: 'no-store' }
+      );
+      const json = await res.json();
+      if (json.status !== 'success' || !json.base64Data) {
+        throw new Error(json.message || 'Gagal mengunduh file.');
+      }
+      await saveDownloadedMedia({
+        fileId,
+        name: json.name || fallbackName,
+        mimeType: json.mimeType || 'application/octet-stream',
+        category,
+        base64Data: json.base64Data,
+        savedAt: Date.now()
+      });
+      renderMessages(false);
+    }
+
+    async function openDownloadedAttachment(fileId) {
+      const rec = await getDownloadedMedia(fileId);
+      if (!rec) return;
+
+      if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+      const blob = base64ToBlob(rec.base64Data, rec.mimeType);
+      activeObjectUrl = URL.createObjectURL(blob);
+
+      mediaViewerTitle.textContent = rec.name;
+      mediaSaveDeviceLink.href = activeObjectUrl;
+      mediaSaveDeviceLink.download = rec.name;
+
+      if (rec.mimeType.startsWith('image/')) {
+        mediaViewerBody.innerHTML = `<img src="${activeObjectUrl}" alt="${escapeHtml(rec.name)}" class="max-w-full max-h-[62vh] rounded-2xl object-contain" />`;
+      } else if (rec.mimeType.startsWith('video/')) {
+        mediaViewerBody.innerHTML = `<video src="${activeObjectUrl}" controls autoplay class="w-full max-h-[62vh] rounded-2xl bg-black"></video>`;
+      } else if (rec.mimeType.startsWith('audio/')) {
+        mediaViewerBody.innerHTML = `<audio src="${activeObjectUrl}" controls autoplay class="w-full"></audio>`;
+      } else if (rec.mimeType.startsWith('text/') || /\.(txt|csv|json|js|html|css|md|gs)$/i.test(rec.name)) {
+        const text = await blob.text();
+        mediaViewerBody.innerHTML = `<pre class="w-full text-[11px] whitespace-pre-wrap break-words bg-white p-3 rounded-2xl border border-indigo-100 max-h-[62vh] overflow-auto">${escapeHtml(text.slice(0, 50000))}</pre>`;
+      } else {
+        mediaViewerBody.innerHTML = `<iframe src="${activeObjectUrl}" class="w-full h-[62vh] rounded-2xl bg-white border-0"></iframe>`;
+      }
+
+      mediaViewerModal.classList.remove('hidden');
+    }
+
+    closeMediaViewerBtn.addEventListener('click', () => {
+      mediaViewerModal.classList.add('hidden');
+      mediaViewerBody.innerHTML = '';
+      if (activeObjectUrl) {
+        URL.revokeObjectURL(activeObjectUrl);
+        activeObjectUrl = null;
+      }
+    });
+
+    mediaViewerModal.addEventListener('click', (e) => {
+      if (e.target === mediaViewerModal) closeMediaViewerBtn.click();
+    });
+
     function buildStickerDataUrl(st) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
         <rect rx="28" width="160" height="160" fill="${st.bg}"/>
@@ -322,10 +480,7 @@
           if (!st || !activeTarget) return;
           emojiStickerPanel.classList.add('hidden');
           await sendChatPayload({
-            pesan: `[STIKER] ${st.label}`,
-            kind: 'sticker',
-            fileName: `${st.label}.svg`,
-            fileUrl: buildStickerDataUrl(st)
+            pesan: `[STIKER] ${st.label}`
           });
         });
       });
@@ -457,15 +612,25 @@
           throw new Error(upJson.message || 'Gagal mengunggah ke Google Drive.');
         }
 
+        const fileId = upJson.fileId || extractDriveFileId(upJson.url);
+        if (fileId) {
+          await saveDownloadedMedia({
+            fileId,
+            name: upJson.name || uploadPayload.fileName,
+            mimeType: uploadPayload.mimeType,
+            category,
+            base64Data: uploadPayload.base64Data,
+            savedAt: Date.now()
+          });
+        }
+
         localPendingByTarget[targetId] = (localPendingByTarget[targetId] || []).filter(m => m.localId !== localId);
+        const isVideo = (file.type || '').startsWith('video/');
         const isImage = category === 'camera' || isImageFile;
-        const label = category === 'audio' ? 'Audio' : (isImage ? 'Foto' : 'Dokumen');
+        const label = category === 'audio' ? 'Audio' : (isVideo ? 'Video' : (isImage ? 'Foto' : 'Dokumen'));
 
         await sendChatPayload({
-          pesan: `[${label}] ${uploadPayload.fileName} - ${upJson.url}`,
-          kind: isImage ? 'image' : 'file',
-          fileName: uploadPayload.fileName,
-          fileUrl: upJson.url
+          pesan: `[${label}] ${uploadPayload.fileName} - ${upJson.url}`
         });
       } catch (err) {
         pendingMsg.status = 'failed';
@@ -636,22 +801,38 @@
       }
     }
 
-    function renderMessageBody(msg) {
+    function renderMessageBody(msg, isMe) {
       const raw = String(msg.pesan || '');
       if (raw.startsWith('[STIKER] ')) {
         const label = raw.replace('[STIKER] ', '').trim();
         const st = STICKERS.find(s => s.label === label) || STICKERS[0];
         return `<img src="${buildStickerDataUrl(st)}" alt="${escapeHtml(label)}" class="w-28 h-28 rounded-2xl object-cover" />`;
       }
-      const urlMatch = raw.match(/https?:\/\/\S+/);
-      if (urlMatch) {
-        const url = urlMatch[0];
-        const prefix = raw.replace(url, '').replace(/\s*-\s*$/, '').trim();
+
+      const att = parseAttachmentMessage(raw);
+      if (att) {
+        const isReady = downloadedFileIds.has(att.fileId);
+        const icon = att.category === 'Foto' ? '🖼️' : att.category === 'Audio' ? '🎧' : att.category === 'Video' ? '🎬' : '📄';
+        const btnLabel = isReady ? 'Buka' : 'Unduh';
+        const btnClass = isMe
+          ? 'bg-white text-[#5254e8] hover:bg-indigo-50'
+          : 'bg-[#5254e8] text-white hover:bg-[#4345d6]';
+
         return `
-          ${prefix ? `<p class="text-xs leading-relaxed break-words mb-1">${escapeHtml(prefix)}</p>` : ''}
-          <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] underline break-all">Buka di Google Drive</a>
+          <div class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 ${isMe ? 'bg-white/15' : 'bg-[#f1f2fb]'} min-w-[205px]">
+            <span class="w-9 h-9 rounded-xl ${isMe ? 'bg-white/20' : 'bg-white'} flex items-center justify-center text-base shrink-0">${icon}</span>
+            <div class="min-w-0 flex-1">
+              <p class="text-[11px] font-semibold truncate">${escapeHtml(att.fileName)}</p>
+              <p class="text-[9px] ${isMe ? 'text-indigo-100' : 'text-slate-500'}">${isReady ? 'Siap dibuka' : att.category}</p>
+            </div>
+            <button type="button" data-file-id="${escapeHtml(att.fileId)}" data-file-name="${escapeHtml(att.fileName)}" data-category="${escapeHtml(att.category)}" data-ready="${isReady ? '1' : '0'}"
+              class="media-action-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold shrink-0 transition ${btnClass}">
+              ${btnLabel}
+            </button>
+          </div>
         `;
       }
+
       return `<p class="text-xs leading-relaxed break-words">${escapeHtml(raw)}</p>`;
     }
 
@@ -694,7 +875,7 @@
               isMe ? 'bg-gradient-to-br from-[#666df2] to-[#5254e8] text-white rounded-br-sm' : 'bg-white text-slate-800 border border-indigo-50 rounded-bl-sm'
             }">
               ${!isMe && activeTarget?.isGroup ? `<p class="text-[10px] font-bold text-[#5254e8] mb-0.5">${escapeHtml(m.nama || m.pegawai)}</p>` : ''}
-              ${renderMessageBody(m)}
+              ${renderMessageBody(m, isMe)}
               <div class="mt-1 flex items-center ${isMe ? 'justify-start gap-1.5' : 'justify-end'}">
                 ${isMe ? `${statusIcon}${failedHint}` : ''}
                 <p class="text-[9px] ${isMe ? 'text-indigo-100' : 'text-slate-400'}">${escapeHtml(m.timestamp || '')}</p>
@@ -703,6 +884,26 @@
           </div>
         `;
       }).join('');
+
+      messageList.querySelectorAll('.media-action-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const fileId = btn.dataset.fileId;
+          if (btn.dataset.ready === '1') {
+            await openDownloadedAttachment(fileId);
+            return;
+          }
+          btn.disabled = true;
+          btn.textContent = '...';
+          try {
+            await downloadAttachment(fileId, btn.dataset.fileName, btn.dataset.category);
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = 'Ulangi';
+            console.error(err);
+          }
+        });
+      });
 
       messageList.querySelectorAll('.msg-bubble').forEach(el => {
         const msg = combined[Number(el.dataset.msgIdx)];
@@ -734,6 +935,8 @@
         }
 
         serverMessages = Array.isArray(json.data) ? json.data : [];
+        const parsedAttachments = serverMessages.map(m => parseAttachmentMessage(m.pesan)).filter(Boolean);
+        await hydrateDownloadedIndex(parsedAttachments);
         renderMessages(forceScroll);
         await markAsRead(targetSnapshot.id);
       } catch (err) {
