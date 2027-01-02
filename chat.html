@@ -88,10 +88,16 @@
             <p id="activeSubtitle" class="text-[10px] text-indigo-100 truncate">Pegawai terdaftar</p>
           </div>
         </div>
-        <button type="button" id="refreshThreadBtn"
-          class="card-press px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-[11px] font-semibold shrink-0">
-          Muat
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="clearChatBtn"
+            class="card-press px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-rose-500/80 text-[11px] font-semibold transition">
+            Bersihkan
+          </button>
+          <button type="button" id="refreshThreadBtn"
+            class="card-press px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-[11px] font-semibold transition">
+            Muat
+          </button>
+        </div>
       </header>
 
       <main id="messageList" class="flex-1 overflow-y-auto px-4 py-4 space-y-3">
@@ -164,6 +170,40 @@
       </form>
     </section>
 
+    <!-- ================= MODAL AKSI PESAN ================= -->
+    <div id="messageActionModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 flex items-end sm:items-center justify-center p-4">
+      <div class="w-full max-w-[340px] bg-white rounded-3xl p-4 soft-shadow space-y-2">
+        <p id="actionMsgPreview" class="text-[11px] bg-[#f1f2fb] rounded-2xl p-2.5 text-slate-600 truncate"></p>
+        <button type="button" id="actionInfoBtn" class="hidden w-full text-left px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-slate-700 hover:bg-[#f1f2fb]">Info Pesan</button>
+        <button type="button" id="actionForwardBtn" class="w-full text-left px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-[#5254e8] hover:bg-indigo-50">Teruskan Pesan</button>
+        <button type="button" id="actionDeleteMeBtn" class="w-full text-left px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-amber-700 hover:bg-amber-50">Hapus untuk Saya</button>
+        <button type="button" id="actionDeleteAllBtn" class="hidden w-full text-left px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-rose-600 hover:bg-rose-50">Hapus untuk Semua</button>
+        <button type="button" id="closeActionModalBtn" class="w-full py-2 rounded-2xl text-xs font-medium text-slate-400 hover:text-slate-700">Batal</button>
+      </div>
+    </div>
+
+    <!-- ================= MODAL TERUSKAN PESAN ================= -->
+    <div id="forwardModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4">
+      <div class="w-full max-w-[340px] max-h-[75vh] bg-white rounded-3xl p-4 soft-shadow flex flex-col space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-800">Teruskan ke</h3>
+          <button type="button" id="closeForwardModalBtn" class="text-xs font-semibold text-slate-400 hover:text-slate-700">Tutup</button>
+        </div>
+        <div id="forwardTargetList" class="overflow-y-auto space-y-1.5 flex-1"></div>
+      </div>
+    </div>
+
+    <!-- ================= MODAL CLEAR CHAT ================= -->
+    <div id="clearChatModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4">
+      <div class="w-full max-w-[340px] bg-white rounded-3xl p-4 soft-shadow space-y-2.5">
+        <h3 class="text-sm font-bold text-slate-800">Bersihkan Riwayat Chat</h3>
+        <p class="text-[11px] text-slate-500">Pilih cakupan pembersihan untuk percakapan ini.</p>
+        <button type="button" id="clearMeBtn" class="w-full text-left px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100">Bersihkan untuk Saya</button>
+        <button type="button" id="clearAllBtn" class="w-full text-left px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100">Bersihkan Pesan Saya untuk Semua</button>
+        <button type="button" id="closeClearModalBtn" class="w-full py-2 rounded-2xl text-xs font-medium text-slate-400 hover:text-slate-700">Batal</button>
+      </div>
+    </div>
+
     <!-- ================= MODAL INFO PESAN ================= -->
     <div id="infoModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-5">
       <div class="w-full max-w-[340px] bg-white rounded-3xl p-5 soft-shadow space-y-3">
@@ -201,7 +241,7 @@
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxENFgH91hR_f8pWPmzkqn1H0bFR_31W0sQzMHD79IOjqyXeKZg4ECSqLivbc1iTIld/exec';
     const SESSION_KEY = 'kpu_karimun_session_v1';
     const DRIVE_FOLDER_ID = '1rD3yaomLrz_vQeaHmuykkM8lRhEXytlK';
-    const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB aman untuk payload Apps Script
+    const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
     const MEDIA_DB_NAME = 'kpu_chat_media_v1';
     const MEDIA_STORE = 'files';
@@ -254,6 +294,24 @@
     const fileCameraInput = document.getElementById('fileCameraInput');
     const fileAudioInput = document.getElementById('fileAudioInput');
 
+    const messageActionModal = document.getElementById('messageActionModal');
+    const actionMsgPreview = document.getElementById('actionMsgPreview');
+    const actionInfoBtn = document.getElementById('actionInfoBtn');
+    const actionForwardBtn = document.getElementById('actionForwardBtn');
+    const actionDeleteMeBtn = document.getElementById('actionDeleteMeBtn');
+    const actionDeleteAllBtn = document.getElementById('actionDeleteAllBtn');
+    const closeActionModalBtn = document.getElementById('closeActionModalBtn');
+
+    const forwardModal = document.getElementById('forwardModal');
+    const forwardTargetList = document.getElementById('forwardTargetList');
+    const closeForwardModalBtn = document.getElementById('closeForwardModalBtn');
+
+    const clearChatModal = document.getElementById('clearChatModal');
+    const clearChatBtn = document.getElementById('clearChatBtn');
+    const clearMeBtn = document.getElementById('clearMeBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const closeClearModalBtn = document.getElementById('closeClearModalBtn');
+
     const infoModal = document.getElementById('infoModal');
     const closeInfoModalBtn = document.getElementById('closeInfoModalBtn');
 
@@ -275,6 +333,7 @@
     let contacts = [];
     let unreadCounts = {};
     let activeTarget = null;
+    let selectedMessage = null;
     let authorized = false;
     let pollTimer = null;
     let isLoadingThread = false;
@@ -364,7 +423,8 @@
     }
 
     function parseAttachmentMessage(raw = '') {
-      const match = String(raw).match(/^\[(Dokumen|Foto|Audio|Video)\]\s+(.+?)\s+-\s+(https?:\/\/\S+)$/i);
+      const clean = String(raw).replace(/^\[Diteruskan\]\s+/i, '');
+      const match = clean.match(/^\[(Dokumen|Foto|Audio|Video)\]\s+(.+?)\s+-\s+(https?:\/\/\S+)$/i);
       if (!match) return null;
       const fileId = extractDriveFileId(match[3]);
       if (!fileId) return null;
@@ -479,9 +539,7 @@
           const st = STICKERS[Number(btn.dataset.stickerIdx)];
           if (!st || !activeTarget) return;
           emojiStickerPanel.classList.add('hidden');
-          await sendChatPayload({
-            pesan: `[STIKER] ${st.label}`
-          });
+          await sendChatPayload({ pesan: `[STIKER] ${st.label}` });
         });
       });
     }
@@ -802,14 +860,24 @@
     }
 
     function renderMessageBody(msg, isMe) {
-      const raw = String(msg.pesan || '');
-      if (raw.startsWith('[STIKER] ')) {
-        const label = raw.replace('[STIKER] ', '').trim();
-        const st = STICKERS.find(s => s.label === label) || STICKERS[0];
-        return `<img src="${buildStickerDataUrl(st)}" alt="${escapeHtml(label)}" class="w-28 h-28 rounded-2xl object-cover" />`;
+      if (msg.deletedAll) {
+        return `<p class="text-xs italic opacity-75">Pesan ini telah dihapus.</p>`;
       }
 
-      const att = parseAttachmentMessage(raw);
+      const raw = String(msg.pesan || '');
+      const isForwarded = raw.startsWith('[Diteruskan] ');
+      const clean = isForwarded ? raw.replace('[Diteruskan] ', '') : raw;
+      const fwdTag = isForwarded
+        ? `<p class="text-[9px] italic ${isMe ? 'text-indigo-100' : 'text-slate-400'} mb-0.5">Diteruskan</p>`
+        : '';
+
+      if (clean.startsWith('[STIKER] ')) {
+        const label = clean.replace('[STIKER] ', '').trim();
+        const st = STICKERS.find(s => s.label === label) || STICKERS[0];
+        return `${fwdTag}<img src="${buildStickerDataUrl(st)}" alt="${escapeHtml(label)}" class="w-28 h-28 rounded-2xl object-cover" />`;
+      }
+
+      const att = parseAttachmentMessage(clean);
       if (att) {
         const isReady = downloadedFileIds.has(att.fileId);
         const icon = att.category === 'Foto' ? '🖼️' : att.category === 'Audio' ? '🎧' : att.category === 'Video' ? '🎬' : '📄';
@@ -819,6 +887,7 @@
           : 'bg-[#5254e8] text-white hover:bg-[#4345d6]';
 
         return `
+          ${fwdTag}
           <div class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 ${isMe ? 'bg-white/15' : 'bg-[#f1f2fb]'} min-w-[205px]">
             <span class="w-9 h-9 rounded-xl ${isMe ? 'bg-white/20' : 'bg-white'} flex items-center justify-center text-base shrink-0">${icon}</span>
             <div class="min-w-0 flex-1">
@@ -833,7 +902,18 @@
         `;
       }
 
-      return `<p class="text-xs leading-relaxed break-words">${escapeHtml(raw)}</p>`;
+      return `${fwdTag}<p class="text-xs leading-relaxed break-words">${escapeHtml(clean)}</p>`;
+    }
+
+    function openMessageActionModal(msg) {
+      selectedMessage = msg;
+      const isMe = String(msg.pegawai || '').trim().toLowerCase() === myKey;
+      actionMsgPreview.textContent = msg.pesan || '';
+      actionInfoBtn.classList.toggle('hidden', !isMe);
+      actionDeleteMeBtn.classList.toggle('hidden', !msg.msgId);
+      actionDeleteAllBtn.classList.toggle('hidden', !isMe || !msg.msgId || Boolean(msg.deletedAll));
+      actionForwardBtn.classList.toggle('hidden', Boolean(msg.deletedAll));
+      messageActionModal.classList.remove('hidden');
     }
 
     function openMessageInfo(msg) {
@@ -871,7 +951,7 @@
 
         return `
           <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
-            <div data-msg-idx="${idx}" class="msg-bubble max-w-[82%] rounded-2xl px-3.5 py-2.5 soft-shadow ${isMe ? 'cursor-pointer' : ''} ${
+            <div data-msg-idx="${idx}" class="msg-bubble cursor-pointer max-w-[82%] rounded-2xl px-3.5 py-2.5 soft-shadow ${
               isMe ? 'bg-gradient-to-br from-[#666df2] to-[#5254e8] text-white rounded-br-sm' : 'bg-white text-slate-800 border border-indigo-50 rounded-bl-sm'
             }">
               ${!isMe && activeTarget?.isGroup ? `<p class="text-[10px] font-bold text-[#5254e8] mb-0.5">${escapeHtml(m.nama || m.pegawai)}</p>` : ''}
@@ -907,15 +987,122 @@
 
       messageList.querySelectorAll('.msg-bubble').forEach(el => {
         const msg = combined[Number(el.dataset.msgIdx)];
-        if (msg && String(msg.pegawai || '').trim().toLowerCase() === myKey) {
-          el.addEventListener('click', () => openMessageInfo(msg));
-        }
+        if (msg) el.addEventListener('click', () => openMessageActionModal(msg));
       });
 
       if (forceScroll || isNearBottom) {
         messageList.scrollTop = messageList.scrollHeight;
       }
     }
+
+    actionInfoBtn.addEventListener('click', () => {
+      messageActionModal.classList.add('hidden');
+      if (selectedMessage) openMessageInfo(selectedMessage);
+    });
+
+    actionDeleteMeBtn.addEventListener('click', async () => {
+      if (!selectedMessage?.msgId || !activeTarget) return;
+      const msgId = selectedMessage.msgId;
+      messageActionModal.classList.add('hidden');
+      serverMessages = serverMessages.filter(m => m.msgId !== msgId);
+      renderMessages(false);
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete_chat', pegawai: myId, msgId, scope: 'me', target: activeTarget.id })
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    });
+
+    actionDeleteAllBtn.addEventListener('click', async () => {
+      if (!selectedMessage?.msgId || !activeTarget) return;
+      const msgId = selectedMessage.msgId;
+      messageActionModal.classList.add('hidden');
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete_chat', pegawai: myId, msgId, scope: 'all', target: activeTarget.id })
+        });
+      } catch (err) {
+        console.error(err);
+      }
+      await loadThread(false);
+    });
+
+    actionForwardBtn.addEventListener('click', () => {
+      if (!selectedMessage) return;
+      messageActionModal.classList.add('hidden');
+      const targets = [
+        { id: 'GROUP', title: 'Grup Internal KPU' },
+        ...contacts.map(c => ({ id: c.pegawai, title: c.nama || c.pegawai }))
+      ];
+      forwardTargetList.innerHTML = targets.map(t =>
+        `<button type="button" data-fwd="${escapeHtml(t.id)}" class="fwd-item w-full text-left px-3 py-2 rounded-2xl text-xs font-semibold text-slate-700 hover:bg-[#f1f2fb]">${escapeHtml(t.title)}</button>`
+      ).join('');
+
+      forwardTargetList.querySelectorAll('.fwd-item').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const dest = btn.dataset.fwd;
+          forwardModal.classList.add('hidden');
+          try {
+            await fetch(SCRIPT_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'forward_chat',
+                pegawai: myId,
+                target: dest,
+                nama: myName,
+                jabatan: myRole,
+                pesan: selectedMessage.pesan
+              })
+            });
+            if (activeTarget?.id === dest) await loadThread(true);
+          } catch (err) {
+            console.error(err);
+          }
+        });
+      });
+
+      forwardModal.classList.remove('hidden');
+    });
+
+    clearChatBtn.addEventListener('click', () => clearChatModal.classList.remove('hidden'));
+    closeClearModalBtn.addEventListener('click', () => clearChatModal.classList.add('hidden'));
+
+    async function executeClearChat(scope) {
+      if (!activeTarget) return;
+      const targetId = activeTarget.id;
+      clearChatModal.classList.add('hidden');
+      delete localPendingByTarget[targetId];
+      if (scope === 'me') serverMessages = [];
+      renderMessages(true);
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'clear_chat', pegawai: myId, target: targetId, scope })
+        });
+      } catch (err) {
+        console.error(err);
+      }
+      await loadThread(true);
+    }
+
+    clearMeBtn.addEventListener('click', () => executeClearChat('me'));
+    clearAllBtn.addEventListener('click', () => executeClearChat('all'));
+
+    closeActionModalBtn.addEventListener('click', () => messageActionModal.classList.add('hidden'));
+    messageActionModal.addEventListener('click', (e) => { if (e.target === messageActionModal) messageActionModal.classList.add('hidden'); });
+    closeForwardModalBtn.addEventListener('click', () => forwardModal.classList.add('hidden'));
+    forwardModal.addEventListener('click', (e) => { if (e.target === forwardModal) forwardModal.classList.add('hidden'); });
+    clearChatModal.addEventListener('click', (e) => { if (e.target === clearChatModal) clearChatModal.classList.add('hidden'); });
+    closeInfoModalBtn.addEventListener('click', () => infoModal.classList.add('hidden'));
+    infoModal.addEventListener('click', (e) => { if (e.target === infoModal) infoModal.classList.add('hidden'); });
 
     async function loadThread(forceScroll = false) {
       if (!authorized || !activeTarget || isLoadingThread) return;
@@ -1040,9 +1227,6 @@
         else loadUnreadCounts();
       }
     });
-
-    closeInfoModalBtn.addEventListener('click', () => infoModal.classList.add('hidden'));
-    infoModal.addEventListener('click', (e) => { if (e.target === infoModal) infoModal.classList.add('hidden'); });
 
     contactSearch.addEventListener('input', renderContacts);
     document.getElementById('backToContactsBtn').addEventListener('click', backToContacts);
