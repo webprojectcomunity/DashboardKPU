@@ -37,10 +37,23 @@
           <p id="sessionJabatan" class="text-[11px] text-indigo-100/90 mt-0.5 truncate">Kabupaten Karimun</p>
         </div>
 
-        <button type="button" id="logoutBtn"
-          class="card-press px-3 py-2 rounded-2xl bg-white/20 hover:bg-white/30 border border-white/50 text-[11px] font-semibold shrink-0 transition">
-          Keluar
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="chat.html" aria-label="Chat Pegawai" title="Chat Pegawai"
+             class="card-press relative w-9 h-9 rounded-2xl bg-white/20 hover:bg-white/30 border border-white/40 flex items-center justify-center transition">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
+            <span id="chatUnreadBadge"
+              class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold inline-flex items-center justify-center ring-2 ring-[#666df2] shadow-sm leading-none">
+              0
+            </span>
+          </a>
+
+          <button type="button" id="logoutBtn"
+            class="card-press px-3 py-2 rounded-2xl bg-white/20 hover:bg-white/30 border border-white/50 text-[11px] font-semibold shrink-0 transition">
+            Keluar
+          </button>
+        </div>
       </div>
     </header>
 
@@ -120,28 +133,6 @@
             <div class="flex-1 min-w-0">
               <h4 class="text-sm font-semibold text-slate-800">Laporan WFA</h4>
               <p class="text-xs text-slate-500 truncate">Input kehadiran & uraian tugas harian</p>
-            </div>
-            <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-          </a>
-
-          <a href="chat.html" data-name="chat pesan diskusi internal pegawai terdaftar"
-             class="menu-card card-press flex items-center gap-4 bg-white rounded-2xl p-4 soft-shadow border border-indigo-50 hover:border-indigo-200 transition">
-            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-[#5a32ea] flex items-center justify-center shrink-0">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-              </svg>
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-2">
-                <h4 class="text-sm font-semibold text-slate-800 truncate">Chat Pegawai</h4>
-                <span id="chatUnreadBadge"
-                  class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold inline-flex items-center justify-center shadow-sm shrink-0">
-                  0
-                </span>
-              </div>
-              <p class="text-xs text-slate-500 truncate">Diskusi internal khusus akun terdaftar</p>
             </div>
             <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
